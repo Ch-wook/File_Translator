@@ -17,12 +17,16 @@ jobs:
           python3 - <<'PY'
           import json,os,subprocess
           repo=os.environ['GITHUB_REPOSITORY']
-          allowed={50245743362:'Build and verify mobile editing APKs',50245743143:'Reader scrolling frame comparison',50245743006:'Release structure and public dependency audit'}
-          for run,name in allowed.items():
-              info=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
-              assert info['head_sha']=='7cfef16d9c9feb6ce078eca54272b0816572e2fe' and info['name']==name and info['head_branch']=='codex/hangul-mobile-editing',info
-              if info['status'] in ('queued','in_progress','waiting','pending'):
-                  subprocess.run(['gh','api',f'repos/{repo}/actions/runs/{run}/cancel','--method','POST'],check=True)
-                  print('SUPERSEDED_READER_RUN_STOPPED',run)
-              else: print('COMPLETED_EVIDENCE_RETAINED',run,info['conclusion'])
+          old=['19d9186756a21a52bb3878884023c288edcaad89','17743b26e150a3daabbc2b105708be7bed542b17','5c1af20e6398a879ab6071b784fc494b9bdc2a16']
+          for sha in old:
+              runs=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?head_sha={sha}&per_page=100']))['workflow_runs']
+              for info in runs:
+                  if info['head_sha']!=sha or info['head_branch']!='codex/hangul-mobile-editing':continue
+                  if info['name'] not in ('Build and verify mobile editing APKs','Reader scrolling frame comparison','Release structure and public dependency audit'):continue
+                  if sha==old[1] and info['name']=='Reader scrolling frame comparison':continue
+                  run=info['id']
+                  if info['status'] in ('queued','in_progress','waiting','pending'):
+                      subprocess.run(['gh','api',f'repos/{repo}/actions/runs/{run}/cancel','--method','POST'],check=True)
+                      print('SUPERSEDED_READER_RUN_STOPPED',run,sha)
+                  else: print('COMPLETED_EVIDENCE_RETAINED',run,info['conclusion'])
           PY
