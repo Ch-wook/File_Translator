@@ -2,8 +2,8 @@
 """Verify a fresh mobile preview install alongside the published 0.8.9 and a data-preserving reinstall."""
 import hashlib,json,os,pathlib,shutil,subprocess,urllib.request
 ROOT=pathlib.Path.cwd();OUT=ROOT/'artifacts/mobile-install';OUT.mkdir(parents=True,exist_ok=True)
-PKG='kr.documentstudio.readerpreview';OLD='kr.documentstudio.qualitypreview'
-BASE='https://github.com/Ch-wook/File_Translator/releases/download/v0.8.11-preview/'
+PKG='kr.documentstudio.scrollpreview';OLD='kr.documentstudio.readerpreview'
+BASE='https://github.com/Ch-wook/File_Translator/releases/download/v0.8.12-preview/'
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def run(args,name):
@@ -17,24 +17,24 @@ def apk_hash(pkg):
     path=run(['adb','shell','pm','path',pkg],pkg+'-package-path').strip().removeprefix('package:')
     assert path.startswith('/data/app/') and '\n' not in path
     return run(['adb','shell','sha256sum',path],pkg+'-installed-apk-hash').split()[0]
-metadata=OUT/'baseline-metadata.json';download(BASE+'document-studio-0.8.11-preview-apk-metadata.json',metadata)
-prior=json.loads(metadata.read_text());assert prior['commit']=='f72c0aaa4f1c7fc15561eea9404ee372cd3488fa'
+metadata=OUT/'baseline-metadata.json';download(BASE+'document-studio-0.8.12-preview-apk-metadata.json',metadata)
+prior=json.loads(metadata.read_text());assert prior['commit']=='b34d1ae60e6ad9d15b9dc54f543195997fc91858'
 item=next(a for a in prior['apks'] if a['abi']=='x86_64')
-assert item['applicationId']==OLD and item['versionCode']==21
-assert item['certificateSHA256']=='c6a4695d8c2f4100ac881bb659a6f7ba4bc80a3f6eff1ffdce81c3ee0edc9e91'
-old=OUT/'baseline-0811.apk';download(BASE+item['file'],old);assert digest(old)==item['sha256']
+assert item['applicationId']==OLD and item['versionCode']==22
+assert item['certificateSHA256']=='e62b16b9509acb15c8a6b55e65312dbfde21c835cccb6c8a3d09c8df9c16a8f8'
+old=OUT/'baseline-0812.apk';download(BASE+item['file'],old);assert digest(old)==item['sha256']
 tool=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0/apksigner'
 certificate=subprocess.check_output([str(tool),'verify','--print-certs',str(old)],text=True)
 assert item['certificateSHA256'] in certificate
-run(['adb','install',str(old)],'baseline-0811-install')
+run(['adb','install',str(old)],'baseline-0812-install')
 before=apk_hash(OLD)
-canary=OUT/'canary.txt';canary.write_text('KEEP_COMPACT_PREVIEW_DATA_0811\n')
+canary=OUT/'canary.txt';canary.write_text('KEEP_READER_PREVIEW_DATA_0812\n')
 run(['adb','push',str(canary),'/data/local/tmp/studio-mobile-canary'],'upload-canary')
 for pkg in (OLD,):
     run(['adb','shell','run-as',pkg,'mkdir','-p','files'],pkg+'-private-directory')
     run(['adb','shell','run-as',pkg,'cp','/data/local/tmp/studio-mobile-canary','files/mobile-install-canary'],pkg+'-create-canary')
 new=ROOT/'artifacts/mobile-build/x86_64.apk'
-run(['adb','install',str(new)],'mobile-fresh-install-with-0811-present')
+run(['adb','install',str(new)],'mobile-fresh-install-with-0812-present')
 launch=run(['adb','shell','am','start','-W','-n',PKG+'/kr.documentstudio.MainActivity'],'mobile-launch')
 assert 'Status: ok' in launch
 run(['adb','shell','am','force-stop',PKG],'mobile-stop')
@@ -48,7 +48,7 @@ after=apk_hash(OLD);assert before==after
 packages=run(['adb','shell','pm','list','packages','kr.documentstudio'],'both-preview-packages')
 assert 'package:'+OLD+'\n' in packages and 'package:'+PKG+'\n' in packages
 old.unlink() # The baseline is public and need not inflate verification ZIPs.
-result={'package':PKG,'installedABI':'x86_64','cleanInstallWithoutTestFlag':True,'launch':True,'coexistsWith0811':True,
+result={'package':PKG,'installedABI':'x86_64','cleanInstallWithoutTestFlag':True,'launch':True,'coexistsWith0812':True,
         'priorApkHashUnchanged':before==after,'priorPrivateDataPreserved':True,'sameSignerReinstallPreservedPrivateData':True,'physicalDeviceTested':False}
 (OUT/'summary.json').write_text(json.dumps(result,indent=2))
 print('MOBILE_INSTALLATION_RESULT',json.dumps(result),flush=True)
