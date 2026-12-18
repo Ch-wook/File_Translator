@@ -16,3 +16,7 @@ artifacts/
 **/.cxx/
 
 **/node_modules/
+
+# Local Python verification caches are never source artifacts.
+__pycache__/
+*.pyc
