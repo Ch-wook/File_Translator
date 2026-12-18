@@ -1,0 +1,28 @@
+name: Retire only superseded reader inspections
+on:
+  push:
+    branches: [codex/hangul-mobile-editing]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cancel:
+    if: contains(github.event.head_commit.message, '[reader-cancel-obsolete]')
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Stop only the exact old-source runs while keeping the corrected candidate
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          allowed={50245743362:'Build and verify mobile editing APKs',50245743143:'Reader scrolling frame comparison',50245743006:'Release structure and public dependency audit'}
+          for run,name in allowed.items():
+              info=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+              assert info['head_sha']=='7cfef16d9c9feb6ce078eca54272b0816572e2fe' and info['name']==name and info['head_branch']=='codex/hangul-mobile-editing',info
+              if info['status'] in ('queued','in_progress','waiting','pending'):
+                  subprocess.run(['gh','api',f'repos/{repo}/actions/runs/{run}/cancel','--method','POST'],check=True)
+                  print('SUPERSEDED_READER_RUN_STOPPED',run)
+              else: print('COMPLETED_EVIDENCE_RETAINED',run,info['conclusion'])
+          PY
