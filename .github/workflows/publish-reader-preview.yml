@@ -192,7 +192,7 @@ jobs:
               assert search_paste['result']=='passed' and search_paste['viewSearchClipboardPaste'] is True and search_paste['documentPasteBlockedAfterSearchClosed'] is True,search_paste
               runtime=z.read('artifacts/ci/android-all-processes.log').decode(errors='replace')
               import re
-              assert not re.search(r'ANR in kr[.]documentstudio[.]qualitypreview(?:[: /]|$)',runtime),'Document application ANR remains a publication blocker'
+              assert not re.search(r'ANR in kr[.]documentstudio[.](?:readerpreview|qualitypreview)(?:[: /]|$)',runtime),'Document application ANR remains a publication blocker'
               regression=json.loads(z.read('artifacts/ci/open-regression/summary.json'))
               assert regression=={'before':{'tests':3,'failures':3,'errors':0,'skipped':0},'after':{'tests':3,'failures':0,'errors':0,'skipped':0}},regression
               for name in ('metadata-free-hwp.json','metadata-free-hwpx.json','distribution-read-only.json'):
@@ -317,7 +317,7 @@ jobs:
           notes+='개발 파일: ENV/JSON/YAML/코드·설정 파일을 실행하지 않고 원문으로 엽니다. Android 저장 요청도 원래 확장자를 보존합니다. TXT 읽기 관성 이동, HWPX 읽기 관성·프레임당 이동 처리, PDF 좌표 갱신 완충·스크롤 중 작은 실제 페이지 미리보기, Markdown 본문 로딩 뒤 읽던 위치 복원을 검증했습니다. 텍스트2MiB 제한·문법 강조 미구현·실기기 미검증은 보고서에 명시했습니다.\n'
           notes+='이름/MIME 조회 회귀: 동일 3건에서 수정 전 3건 실패 → 수정 후 3건 통과.\n'
           notes+='실제 엔진 브라우저 9개 시나리오, JavaScript 28건, TypeScript·lint, HWP/HWPX 독립 저장 파서 검사 통과.\n'
-          notes+='설치·기존 0.8.10 APK/개인 데이터 보존·재설치 확인. 실제 ARM64 휴대폰 검증은 미완료.\n'
+          notes+='설치·기존 0.8.11 APK/개인 데이터 보존·재설치 확인. 실제 ARM64 휴대폰 검증은 미완료.\n'
           notes+='성능 비교는 동일 Android 35 x86_64 에뮬레이터의 순차 실행입니다. 실기기·60fps·모든 버튼 100ms 이내를 보장하지 않습니다. 상세 값과 느려진 항목도 작업 보고서에 기록했습니다.\n'
           notes+='전체 결과·원본 해시·재열기 증거는 verification.zip에 포함했습니다.\n'
           notes+='unsigned Release의 디버그 검사 구성요소 미포함, 직접 INTERNET 권한 없음, 공개 Maven 의존성 '+str(security_summary['runtimeMavenModules'])+'개 조회를 검증했습니다. 알려진 일치 '+str(security_summary['advisoryMatches'])+'건의 범위·판정은 보고서를 확인하세요. 네이티브/Wasm 전체 보안 인증이 아닙니다.\n'
@@ -353,7 +353,7 @@ jobs:
                   obj=json.loads(ref.stdout)['object'];assert obj['type']=='commit';same_app(obj['sha'])
               else:assert '404' in ref.stderr,ref.stderr
               subprocess.run(['gh','release','create',tag,*[str(p) for p in sorted(expected.values())],
-                              '--draft','--prerelease','--target',sha,'--title','문서 스튜디오 0.8.12-preview · 개발 파일·연속 보기·부드러운 스크롤',
+                              '--draft','--prerelease','--target',sha,'--title','문서 스튜디오 0.8.12-preview · 개발 파일·연속 보기·스크롤 조작 개선',
                               '--notes-file','release-notes.md'],check=True)
               release=next(r for r in api(f'repos/{repo}/releases?per_page=100') if r['tag_name']==tag)
           assets=api(f"repos/{repo}/releases/{release['id']}/assets?per_page=100")
@@ -404,7 +404,7 @@ jobs:
           previous=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases/tags/v0.8.11-preview']))
           previous_tag=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/git/ref/tags/v0.8.11-preview']))['object']['sha']
           preserved={'releaseId':previous['id'],'tagCommit':previous_tag,'assets':sorted([{'id':a['id'],'name':a['name'],'size':a['size'],'digest':a.get('digest')} for a in previous['assets']],key=lambda a:a['name'])}
-          assert preserved==json.loads(pathlib.Path('previous-release-snapshot.json').read_text()),'Existing 0.8.10 release changed'
+          assert preserved==json.loads(pathlib.Path('previous-release-snapshot.json').read_text()),'Existing 0.8.11 release changed'
           proof={'verifiedBuildCommit':verified,'tagCommit':tag_sha,'assets':results,'previousReleasePreserved':True,'previousRelease':preserved,'apkRebuilt':False,'apkResigned':False}
           pathlib.Path('release-download-verification.json').write_text(json.dumps(proof,indent=2))
           print('PUBLIC_MOBILE_EDITING_DOWNLOADS_VERIFIED',json.dumps(proof),flush=True)

@@ -8,8 +8,9 @@
 |---|---|
 | ENV·JSON·설정/코드 파일 열기 실패 | 기존 판별은 TXT/MD 확장자 또는 text/* MIME 중심이었다. 파일 제공자가 application/octet-stream/application/json으로 전달하면 정상 UTF-8 개발 파일을 거부했다. |
 | 다른 이름으로 저장하면 확장자 변경 | 앱이 파일명에 .txt를 붙였고, Android 저장 창도 text/plain 요청에 따라 .txt를 붙일 수 있었다. 이름과 ACTION_CREATE_DOCUMENT의 MIME을 함께 수정했다. |
+| 첫 쪽만 보이던 기존 보기 동작 | 0.8.11에서 PDF 기본 단일 쪽 보기, HWP 읽기 터치 보호와 팬 제스처 충돌, Office의 실제 페이지와 현재 번호 불일치를 수정한 코드를 확인했다. 그 수정은 유지하고 이번에는 모든 형식의 마지막 쪽 접근과 실제 스와이프를 다시 검사한다. HWPX 파서가 첫 쪽만 읽는다는 증거는 없었다. |
 | 한글 스크롤이 손을 떼면 즉시 끝남 | 읽기 입력 보호를 위해 직접 처리하던 터치 이동에 관성이 없었고 모든 touchmove에서 스크롤을 반영했다. |
-| TXT 읽기 스크롤 | Android 텍스트 선택과 드래그가 같은 경로에 있었다. 첫 관성 구현은 실제 Android 검사에서 실패했고, 읽기 드래그를 분리해 재검사한다. 편집 입력은 기존 경로를 유지한다. |
+| TXT 읽기 스크롤 | Android 텍스트 선택과 드래그가 같은 경로에 있었다. 읽기 드래그를 분리하고, 자동화 함수가 반환된 뒤가 아닌 실제 ACTION_UP 좌표부터 관성을 검사하도록 보정했다. 편집 입력은 기존 경로를 유지한다. |
 | PDF 스크롤 중 갱신 부담 | 매 픽셀의 읽기 위치를 상위 Compose 화면 상태로 전달했다. 새 페이지를 최종 해상도로 그리며 빠른 스크롤 중에도 반복 작업이 발생했다. |
 | Markdown 재열기 시 맨 위로 복귀 | 실제 파싱 전에 빈 HTML을 먼저 열어 읽던 위치가 0으로 덮일 수 있었다. |
 | 전체 검사 시작 실패 | 새 CI 서버에 Chromium이 없는데 첫 브라우저 검사보다 뒤에서 설치했다. 캐시 유무와 관계없이 먼저 설치하도록 수정했다. |
@@ -25,6 +26,16 @@
 - TXT는 읽기 중 드래그가 일정 거리를 넘으면 네이티브 스크롤로 처리하고 OverScroller로 감속한다. 길게 누르기와 선택 핸들, 편집 입력을 구분한다. 도구/탐색을 누르면 남은 이동을 멈춘다.
 - PDF는 기본 세로 연속 보기와 모든 논리 페이지를 유지한다. 읽기 좌표 전달을 완충하고 닫을 때는 실제 마지막 위치를 직접 읽는다. 이동 중 새 쪽은 작은 실제 미리보기를 먼저 그리고 정지 후 최종 해상도를 채운다. 확대·이동은 문서 서식을 바꾸지 않는다.
 - Markdown은 실제 본문 준비 후 처음 표시해 위치를 복원한다. 원문과 미리보기, 표/코드 블록 스크롤·읽기 설정을 유지한다. 문서를 다시 파싱하며 확대하거나 글꼴 크기를 파일에 쓰지 않는다.
+
+| 형식 | 유지·보완한 읽기 방식 | 확인할 전체 범위 |
+|---|---|---|
+| HWP/HWPX | Rhwp 실제 페이지·세로 단일 열·프레임 단위 팬/관성·핀치·직접 쪽 이동 | 20쪽 각각 다른 Canvas, 자연 배치 17쪽, 마지막 쪽·재열기 |
+| DOC/DOCX | Collabora 실제 페이지 경계·연속 탐색·페이지 이동 | 12쪽, 실제 한 손가락 스크롤·핀치·회전 |
+| PDF | 기본 LazyColumn 연속 보기, 명시적 단일 쪽/가로 보기, 현재·전체 쪽 | 100쪽, 마지막 쪽·혼합 크기/회전·읽던 위치 |
+| PPT/PPTX | 실제 슬라이드별 맞춤·스와이프·확대 시 팬·목록 | 30슬라이드, 15/30번째 실제 화면·맞춤 복귀 |
+| XLS/XLSX | 네이티브 셀·시트와 가로/세로 탐색 | 3시트·원거리 CV5000; 본문 쪽 번호를 강제하지 않음 |
+| MD | 전체 서식 미리보기·원문·코드/표 스크롤·실제 본문 후 위치 복원 | 긴 문서 본문 높이·마지막 위치·보기 글꼴 |
+| TXT·개발 파일 | 네이티브 전체 텍스트·줄바꿈/줄 번호·검색·보기 글꼴·관성 | 2MiB 이하, 한글·CRLF·BOM·명시 인코딩·이름 보존 |
 
 ## 3. 상용 제품·플랫폼과 비교한 기준
 
@@ -44,10 +55,10 @@
 | 로컬 JavaScript | 기존28건 통과, 실패0. |
 | 로컬 실제 Rhwp/Chromium | HWPX20쪽의 화면 Canvas/내보내기 각각 다른20개 해시, 관성·쪽 이동 시 관성 취소·핀치·더블 탭·마지막 위치 재열기·문서 쓰기0 통과. |
 | 자연 페이지 나눔 | 명시적 쪽 나눔과 반복 section 속성을 제거한120문단이 실제17쪽으로 배치됐고 마지막 쪽 접근·첫/마지막 그림 차이·문서 쓰기0을 확인했다. 모든 특수 조판의 호환성을 증명한 결과는 아니다. |
-| Android 개발 파일/읽기 | 초기13건 중 TXT 관성1건 실패. 수정본의3건 집중 검사 진행 중. 실패를 통과로 바꾸거나 제외하지 않는다. |
+| Android 개발 파일/읽기 | 초기 검사에서 TXT 관성1건이 시간 초과했다. 실제 손가락 UP 관측으로 보정한 수정본17743b의3건은 통과했다([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248264392)). 창 포커스 이탈 시 관성 중단까지 포함한 최종본은 재검사 중이다. |
 | 전체 Android | 수정본73건 실행 중. HWPX20/DOCX12/PPTX30/XLSX3시트·원거리 셀/PDF100쪽, 실제 손가락 PDF 스크롤·서식·저장·서명·변환·복구를 포함한다. |
 | 성능 비교 | 실제0.8.11 기준과 수정본에 동일6회 손가락 스와이프를 적용해 API35 창 TOTAL_DURATION 표본을 수집 중. 실제 휴대폰 FPS·입력→첫 프레임 지연·최대 RAM은 별도다. |
-| 보안 | 공개 Maven157개에서 권고 일치0인 선행 검사가 통과. 최종 앱 구조 검사는 재실행 중. fresh npm production 분류0, 전체20건(높음8/치명2 포함)은 미해결이다. |
+| 보안 | 최종 b34d1ae의 unsigned Release 구조 검사 통과([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248904750)). 공개 Maven157개에서 권고 일치0, 직접 INTERNET 권한 없음, 디버그 검사 구성요소 미포함. fresh npm production 분류0, 전체20건(높음8/치명2 포함)은 미해결이다. |
 
 [로컬 보기 원자료](releases/0.8.12-preview-local-browser.json) · [npm 원자료](releases/0.8.12-preview-node-audit.json)
 
@@ -64,6 +75,17 @@ CI Android는 API35 x86_64 Pixel7, SwiftShader, RAM3072MiB다. 로컬은 Chromiu
 
 ## 6. 수정 파일과 배포 기록
 
-핵심: `core/.../TextFiles.kt`, `Document.kt`; `DocumentRepository.kt`, `StudioApp.kt`, `WorkspaceHome.kt`, `LineNumberEditText.kt`, `MobileEditorControls.kt`, `MarkdownPreview.kt`, `PdfContinuousReader.kt`, `PdfCanvasEditor.kt`; `web/hangul/studio-touch.ts`, `engine-adapter.ts`; Android MIME 필터·개발 파일/실제 스크롤 시험·자연 페이지 fixture·성능/배포 검사.
+주요 수정 파일(저장소 루트 기준):
+
+- `core/src/main/kotlin/kr/documentstudio/core/TextFiles.kt`(신규), `Document.kt`: 파일명/MIME 판별·안전한 크기 제한·디코딩 재사용.
+- `app/src/main/java/kr/documentstudio/data/DocumentRepository.kt`: 기존 가져오기·복구·저널과 개발 파일 연결.
+- `app/src/main/java/kr/documentstudio/ui/StudioApp.kt`, `WorkspaceHome.kt`: 원래 이름의 저장 요청·홈/최근 문서·실제 파일 정보.
+- 같은 UI 디렉터리의 `LineNumberEditText.kt`, `MobileEditorControls.kt`: 읽기 전용 드래그·감속·중단·기존 선택/편집 경로.
+- 같은 UI 디렉터리의 `FormatWorkspace.kt`, `PdfContinuousReader.kt`, `PdfCanvasEditor.kt`, `MarkdownPreview.kt`: PDF 작업량·실시간 마지막 위치·MD 첫 표시 복원.
+- `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`: 실제 개발 MIME 열기·별도 프리뷰 식별자/code22.
+- `web/hangul/studio-touch.ts`, `engine-adapter.ts`: 프레임 단위 읽기 이동·관성·탐색/초점 변경 때 중단.
+- `core/src/test/kotlin/kr/documentstudio/core/DeveloperTextFilesTest.kt`, `app/src/androidTest/java/kr/documentstudio/DeveloperFileReadingTest.kt`, `ReaderScrollPerformanceTest.kt`, `ReadingUxTest.kt`: 파일/저장/관성·실제 PDF 손가락·동일 조건 프레임 비교.
+- `scripts/prepare-viewer-fixtures.py`, `scripts/tests/viewer-pages.cjs`, `viewer-flow.cjs`, `scripts/run-reader-scroll-performance.sh`: 실제 여러 쪽·강제 쪽 나눔 없는 배치·비교 자료 수집.
+- `scripts/package-mobile-release.py`, `test-mobile-installation.py`, `.github/workflows/`: 기존 설치 보존·두 ABI·소스/해시·전체 검증·배포 연결.
 
 기존 Kotlin/Compose·Rhwp0.8.7·Collabora/LibreOffice·PDFBox·파일/복구 모델을 유지한다. 새 프로젝트나 인쇄 기능을 추가하지 않았다. 배포 전 실제 APK의 설치·서명·ABI·엔진 자산·해시, 전체 소스와 태그·패치·Git 이력 및 공개 다운로드를 검증한다. 최종 결과가 나오기 전 빈 Release나 예전 APK를 이번 결과로 안내하지 않는다.
