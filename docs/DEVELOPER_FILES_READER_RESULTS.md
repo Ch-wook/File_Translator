@@ -1,6 +1,6 @@
 # 문서 스튜디오 0.8.12-preview — 개발 파일·전체 페이지·스크롤 보완
 
-검증 기준: 2026-12-18 UTC. 실제 공개된 0.8.11 소스 `be60ca4c5460f5b15e3d49c6699669a68c7aaa1f`에서 이어서 수정했다. 미푸시0.8.0 원본을 복구한 것이 아니다. 최종 앱 `b34d1ae60e6ad9d15b9dc54f543195997fc91858`의 전체 CI와 APK 패키징은 통과했으며, GitHub Release 공개는 아직 하지 않았다. 상용 출시 완료 판정이 아니다.
+검증 기준: 2026-12-18 UTC. 실제 공개된 0.8.11 소스 `be60ca4c5460f5b15e3d49c6699669a68c7aaa1f`에서 이어서 수정했다. 미푸시0.8.0 원본을 복구한 것이 아니다. 최종 앱 `b34d1ae60e6ad9d15b9dc54f543195997fc91858`의 전체 CI와 APK 패키징 결과이며, 상용 출시 완료 판정이 아니다.
 
 ## 1. 확인한 문제와 원인
 
@@ -104,4 +104,10 @@ TXT의 손을 뗀 뒤 이동 기능은 확인했지만, 이 비교에서 프레�
 
 기존 Kotlin/Compose·Rhwp0.8.7·Collabora/LibreOffice·PDFBox·파일/복구 모델을 유지한다. 새 프로젝트나 인쇄 기능을 추가하지 않았다. 배포 전 실제 APK의 설치·서명·ABI·엔진 자산·해시, 전체 소스와 태그·패치·Git 이력 및 공개 다운로드를 검증한다. 최종 결과가 나오기 전 빈 Release나 예전 APK를 이번 결과로 안내하지 않는다.
 
-현재 산출물은 위 전체 CI의 `document-studio-mobile-b34d1ae60e6ad9d15b9dc54f543195997fc91858` 아티팩트에 있다. ARM64 APK430,327,692bytes, x86_64 APK442,214,182bytes다. 아직 `v0.8.12-preview` Release나 공개 APK 다운로드 검증이 완료된 상태가 아니다. 배포를 이어받는 절차와 정확한 SHA-256은 [AI 인수인계서](AI_HANDOFF_2026-12-18.md)에 기록한다.
+검증된 APK는 전체 CI 실행 `50248904693`(`b34d1ae60e6ad9d15b9dc54f543195997fc91858`)의 `document-studio-mobile-b34d1ae60e6ad9d15b9dc54f543195997fc91858` 아티팩트를 재빌드·재서명 없이 재사용한다.
+
+- ARM64 APK(`document-studio-0.8.12-preview-arm64-v8a.apk`): 430,327,692 bytes, SHA-256 `21e1ff19e37721060ecc0f01d2714a44dd438a82a836d50c55c0eb4d0b78406c`
+- x86_64 APK(`document-studio-0.8.12-preview-x86_64.apk`): 442,214,182 bytes, SHA-256 `5d9311617e6ca025c4c37f6813716471e5a2c6678195971346dcc75bfb292da6`
+- 공통 개발 인증서 SHA-256: `e62b16b9509acb15c8a6b55e65312dbfde21c835cccb6c8a3d09c8df9c16a8f8`
+
+기존 0.8.11 Release와 `main`은 보존한다. 최종 소스 ZIP은 태그의 모든 추적 파일 바이트와 대조하며 APK 빌드 이후 앱 코드 변경이 없는지 별도 검사한다. 공개 전 10개 자산 업로드 readback 크기·해시, 공개 뒤 익명 다운로드의 크기·SHA-256·태그를 검증하며, 공개 다운로드 최종 결과는 별도 확인서와 Actions 로그에 기록한다.

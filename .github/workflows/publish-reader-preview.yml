@@ -16,15 +16,15 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      VERIFIED_SHA: 'PENDING'
-      VERIFIED_RUN: 'PENDING'
-      PERFORMANCE_RUN: 'PENDING'
-      PERFORMANCE_SHA: 'PENDING'
-      SECURITY_RUN: 'PENDING'
-      UI_DRIVER_RUN: 'PENDING'
-      UI_DRIVER_SHA: 'PENDING'
-      NODE_AUDIT_RUN: 'PENDING'
-      NODE_AUDIT_SHA: 'PENDING'
+      VERIFIED_SHA: b34d1ae60e6ad9d15b9dc54f543195997fc91858
+      VERIFIED_RUN: '50248904693'
+      PERFORMANCE_RUN: '50248904749'
+      PERFORMANCE_SHA: b34d1ae60e6ad9d15b9dc54f543195997fc91858
+      SECURITY_RUN: '50248904750'
+      UI_DRIVER_RUN: '50248904693'
+      UI_DRIVER_SHA: b34d1ae60e6ad9d15b9dc54f543195997fc91858
+      NODE_AUDIT_RUN: '50244281514'
+      NODE_AUDIT_SHA: bf0a54ccf74b8df0779da2b68e9951e87a32a69b
       PREVIEW_TAG: v0.8.12-preview
     steps:
       - uses: actions/checkout@v4
@@ -311,14 +311,14 @@ jobs:
           units={key:sum(counts[key] for counts in result['unitTests'].values()) for key in ('tests','failures','errors','skipped')}
           notes=(delivery/'README.txt').read_text()
           npm_counts=node_summary['audits']['all']['metadata']['vulnerabilities']
-          notes+='추가 npm 검사: npm 실행 의존성 권고 일치0건, 개발·빌드 도구 포함'+str(npm_counts['total'])+'건(높음'+str(npm_counts['high'])+') 미해결. 전체 보안/상용 출시 완료가 아닙니다. 검증 ZIP의 quality-node와 작업 보고서를 확인하세요.\n'
+          notes+='추가 npm 검사: npm 실행 의존성 권고 일치0건, 개발·빌드 도구 포함'+str(npm_counts['total'])+'건(높음'+str(npm_counts['high'])+'/치명'+str(npm_counts['critical'])+') 미해결. 전체 보안/상용 출시 완료가 아닙니다. 검증 ZIP의 quality-node와 작업 보고서를 확인하세요.\n'
           notes+='\n실행 검증: Android '+str(result['androidTests']['tests'])+'건, 단위 '+str(units['tests'])+'건 — 실패·오류·건너뜀 0건.\n'
           notes+='다중 페이지 보기: HWPX20쪽·PDF100쪽·DOCX12쪽·PPTX30슬라이드·XLSX3시트/원거리 셀을 실제 엔진에서 검사했습니다. 핀치·읽기 더블 탭·회전·원본 보존, PPT 실제 가시 슬라이드와 확대 중심 좌표를 확인했습니다. PDF 연속 보기의 고배율 래스터는 페이지당2M픽셀 예산으로 제한됩니다.\n'
           notes+='개발 파일: ENV/JSON/YAML/코드·설정 파일을 실행하지 않고 원문으로 엽니다. Android 저장 요청도 원래 확장자를 보존합니다. TXT 읽기 관성 이동, HWPX 읽기 관성·프레임당 이동 처리, PDF 좌표 갱신 완충·스크롤 중 작은 실제 페이지 미리보기, Markdown 본문 로딩 뒤 읽던 위치 복원을 검증했습니다. 텍스트2MiB 제한·문법 강조 미구현·실기기 미검증은 보고서에 명시했습니다.\n'
           notes+='이름/MIME 조회 회귀: 동일 3건에서 수정 전 3건 실패 → 수정 후 3건 통과.\n'
           notes+='실제 엔진 브라우저 9개 시나리오, JavaScript 28건, TypeScript·lint, HWP/HWPX 독립 저장 파서 검사 통과.\n'
           notes+='설치·기존 0.8.11 APK/개인 데이터 보존·재설치 확인. 실제 ARM64 휴대폰 검증은 미완료.\n'
-          notes+='성능 비교는 동일 Android 35 x86_64 에뮬레이터의 순차 실행입니다. 실기기·60fps·모든 버튼 100ms 이내를 보장하지 않습니다. 상세 값과 느려진 항목도 작업 보고서에 기록했습니다.\n'
+          notes+='성능 비교는 동일 Android 35 x86_64 에뮬레이터의 순차 실행입니다. TXT 프레임 지연은 이 비교에서 증가(중앙값 51.824→68.738ms, p95 87.868→134.058ms)했고, 실기기·60fps·모든 버튼 100ms 이내를 보장하지 않습니다. 상세 값과 느려진 항목도 작업 보고서에 기록했습니다.\n'
           notes+='전체 결과·원본 해시·재열기 증거는 verification.zip에 포함했습니다.\n'
           notes+='unsigned Release의 디버그 검사 구성요소 미포함, 직접 INTERNET 권한 없음, 공개 Maven 의존성 '+str(security_summary['runtimeMavenModules'])+'개 조회를 검증했습니다. 알려진 일치 '+str(security_summary['advisoryMatches'])+'건의 범위·판정은 보고서를 확인하세요. 네이티브/Wasm 전체 보안 인증이 아닙니다.\n'
           notes+='실제 기기·접근성 전수·운영 서명·스토어·악성 문서/개인정보 법무 검토가 남아 상용 출시 완료로 판정하지 않습니다.\n'
