@@ -84,15 +84,14 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
     LaunchedEffect(list,pager,count,horizontal) {
         var previousPage=-1
         snapshotFlow {
-            if(horizontal)Triple(pager.currentPage,0,pager.currentPage)
+            if(horizontal)pager.currentPage
             else {
                 val anchor=list.firstVisibleItemIndex
                 // At the bottom, a short/landscape last page can be wholly visible
                 // while the previous page still occupies the viewport's top edge.
-                val current=if(!list.canScrollForward&&list.layoutInfo.visibleItemsInfo.any {it.index==count-1})count-1 else anchor
-                Triple(anchor,list.firstVisibleItemScrollOffset,current)
+                if(!list.canScrollForward&&list.layoutInfo.visibleItemsInfo.any {it.index==count-1})count-1 else anchor
             }
-        }.collect {(anchor,offset,index)->
+        }.collect {index->
             val current=index.coerceIn(0,count-1)
             if(previousPage!=current){visiblePage(current);previousPage=current}
         }

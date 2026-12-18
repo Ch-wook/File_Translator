@@ -40,4 +40,27 @@ class ReadingOptimizationTest {
         view.text.replace(1,2,"\n가나다\n");check("가\n가나다\n\n다")
         view.setText("");check("")
     }
+    @Test fun lineNumberFormattingAndReadOnlyDrawingStaySafe() {
+        val buf=CharArray(12)
+        for(n in listOf(1,9,10,99,100,10000,999999)) {
+            val len=LineNumberEditText.formatPositiveInt(n,buf)
+            assertEquals(n.toString(),String(buf,buf.size-len,len))
+        }
+        val view=LineNumberEditText(RuntimeEnvironment.getApplication())
+        view.documentReadOnly=true
+        assertFalse(view.isSuggestionsEnabled())
+        view.setText((1..80).joinToString("\n"){"줄 $it 테스트"})
+        view.measure(
+            android.view.View.MeasureSpec.makeMeasureSpec(600,android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(800,android.view.View.MeasureSpec.EXACTLY)
+        )
+        view.layout(0,0,600,800)
+        val bitmap=android.graphics.Bitmap.createBitmap(600,800,android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
+        assertEquals(0,view.cachedChunkCount())
+        view.documentReadOnly=false
+        assertEquals(0,view.cachedChunkCount())
+        view.stopReaderScroll()
+        bitmap.recycle()
+    }
 }
