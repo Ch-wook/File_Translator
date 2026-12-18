@@ -1,6 +1,6 @@
 # 문서 스튜디오 0.8.12-preview — 개발 파일·전체 페이지·스크롤 보완
 
-실제 공개된 0.8.11 소스 `be60ca4c5460f5b15e3d49c6699669a68c7aaa1f`에서 이어서 수정했다. 미푸시0.8.0 원본을 복구한 것이 아니다. 현재 문서는 최종 Android 검증 진행 상태이며, 상용 출시 완료 판정이 아니다.
+검증 기준: 2026-12-18 UTC. 실제 공개된 0.8.11 소스 `be60ca4c5460f5b15e3d49c6699669a68c7aaa1f`에서 이어서 수정했다. 미푸시0.8.0 원본을 복구한 것이 아니다. 최종 앱 `b34d1ae60e6ad9d15b9dc54f543195997fc91858`의 전체 CI와 APK 패키징은 통과했으며, GitHub Release 공개는 아직 하지 않았다. 상용 출시 완료 판정이 아니다.
 
 ## 1. 확인한 문제와 원인
 
@@ -55,14 +55,28 @@
 | 로컬 JavaScript | 기존28건 통과, 실패0. |
 | 로컬 실제 Rhwp/Chromium | HWPX20쪽의 화면 Canvas/내보내기 각각 다른20개 해시, 관성·쪽 이동 시 관성 취소·핀치·더블 탭·마지막 위치 재열기·문서 쓰기0 통과. |
 | 자연 페이지 나눔 | 명시적 쪽 나눔과 반복 section 속성을 제거한120문단이 실제17쪽으로 배치됐고 마지막 쪽 접근·첫/마지막 그림 차이·문서 쓰기0을 확인했다. 모든 특수 조판의 호환성을 증명한 결과는 아니다. |
-| Android 개발 파일/읽기 | 초기 검사에서 TXT 관성1건이 시간 초과했다. 실제 손가락 UP 관측으로 보정한 수정본17743b의3건은 통과했다([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248264392)). 창 포커스 이탈 시 관성 중단까지 포함한 최종본은 재검사 중이다. |
-| 전체 Android | 수정본73건 실행 중. HWPX20/DOCX12/PPTX30/XLSX3시트·원거리 셀/PDF100쪽, 실제 손가락 PDF 스크롤·서식·저장·서명·변환·복구를 포함한다. |
-| 성능 비교 | 실제0.8.11 기준과 수정본에 동일6회 손가락 스와이프를 적용해 API35 창 TOTAL_DURATION 표본을 수집 중. 실제 휴대폰 FPS·입력→첫 프레임 지연·최대 RAM은 별도다. |
+| Android 개발 파일/읽기 | 최종 b34d1ae의3건 통과, 실패/오류/건너뜀0([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248904399)). ENV 실제 저장/재열기·TXT 실제 ACTION_UP 뒤 전진·긴 Markdown 위치 복원. 초기 관성 검사 시간 초과를 숨기지 않고 드래그 분리와 관측 시점을 보정해 재검사했다. |
+| 전체 Android | 최종73건 통과, 실패/오류/건너뜀0([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248904693)). HWPX20/DOCX12/PPTX30/XLSX3시트·원거리 셀/PDF100쪽, 실제 손가락 PDF 스크롤·서식·저장·서명·변환·복구를 포함한다. 별도 집중3건은73건에 중복 합산하지 않는다. |
+| 단위·빌드·설치 | core133/Office2/app45, 합계180건 통과. TypeScript·lint·실제 저장/재열기·독립 파서·ARM64/x86_64 서명/16KiB ELF 정렬 검증. x86_64 실제 설치·실행·기존0.8.11 앱/비공개 canary 보존·동일 서명 재설치 통과. ARM64 실기기 설치는 미실행. |
+| 성능 비교 | 동일6회 실제 손가락 스와이프로 API35 창 TOTAL_DURATION 측정 완료([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248904749)). TXT 프레임 시간이 증가했고 PDF는 이 표본에서 소폭/꼬리 지연 감소. 60fps 목표는 달성했다고 판단하지 않는다. |
 | 보안 | 최종 b34d1ae의 unsigned Release 구조 검사 통과([실행](https://github.com/Ch-wook/File_Translator/actions/runs/50248904750)). 공개 Maven157개에서 권고 일치0, 직접 INTERNET 권한 없음, 디버그 검사 구성요소 미포함. fresh npm production 분류0, 전체20건(높음8/치명2 포함)은 미해결이다. |
 
-[로컬 보기 원자료](releases/0.8.12-preview-local-browser.json) · [npm 원자료](releases/0.8.12-preview-node-audit.json)
+[전체 빌드·APK 원자료](releases/0.8.12-preview-build-verification.json) · [로컬 보기 원자료](releases/0.8.12-preview-local-browser.json) · [개발 파일 Android 원자료](releases/0.8.12-preview-developer-android.json) · [프레임 원자료](releases/0.8.12-preview-scroll-performance.json) · [Release 구조 원자료](releases/0.8.12-preview-security.json) · [npm 원자료](releases/0.8.12-preview-node-audit.json)
+
+ENV 시험은 `ACTION_CREATE_DOCUMENT`의 실제 인텐트(원래 이름·generic MIME)를 Instrumentation에서 가로채고 실제 FileProvider 목적지에 저장해 재열기한다. Android의 모든 외부 저장 창·클라우드 제공자 UI를 통과한 결과는 아니다. TXT의 실제 손가락 UP 좌표1058에서1066→1200→1587로 이동해, 손을 뗀 뒤 이동을 확인했다. 이 관성 통과와 프레임 속도 평가는 별개다.
 
 CI Android는 API35 x86_64 Pixel7, SwiftShader, RAM3072MiB다. 로컬은 Chromium141의412×915 터치 화면이며 Android 실기기 검증과 다르다. 테스트는 생성한 파일만 사용하며 사용자의 ENV·문서·서명을 서버에 업로드하지 않았다.
+
+### 실제 스크롤 프레임 비교
+
+같은 에뮬레이터에서0.8.11 기준 소스를 먼저, 최종 b34d1ae를 다음에 빌드·설치하고 같은 측정 코드로 각각6회 UiDevice 스와이프를 실행했다. 대상은 10,000줄 TXT와100쪽 PDF다. 값은 창 `FrameMetrics.TOTAL_DURATION`의 ms이며 입력→첫 화면 지연, 실기기 FPS 또는 전체 작업 시간이 아니다.
+
+| 형식 | 이전/후보 표본 수 | 이전 중앙값 → 후보 | 이전 p95 → 후보 |
+|---|---:|---:|---:|
+| TXT | 66 / 78 | 51.824 → 68.738 | 87.868 → 134.058 |
+| PDF | 72 / 74 | 53.095 → 52.508 | 170.038 → 146.743 |
+
+TXT의 손을 뗀 뒤 이동 기능은 확인했지만, 이 비교에서 프레임 지연은 악화됐다. 관성 때문에 이동 거리/표본 수가 달라진 점과 SwiftShader의 영향을 분리한 실기기 추적이 필요하다. PDF의 이1회 감소를 일반적인 속도 개선이나60fps 달성으로 확대하지 않는다. 원자료에 모든 프레임, input/measure/draw/sync/commands 구성값, 콜백 누락 수를 함께 남겼다. 전체 앱의 최대 RAM·배터리·모든 메뉴 반응 시간은 이번에 측정하지 않았다.
 
 ## 5. 지원 제한과 남은 위험
 
@@ -89,3 +103,5 @@ CI Android는 API35 x86_64 Pixel7, SwiftShader, RAM3072MiB다. 로컬은 Chromiu
 - `scripts/package-mobile-release.py`, `test-mobile-installation.py`, `.github/workflows/`: 기존 설치 보존·두 ABI·소스/해시·전체 검증·배포 연결.
 
 기존 Kotlin/Compose·Rhwp0.8.7·Collabora/LibreOffice·PDFBox·파일/복구 모델을 유지한다. 새 프로젝트나 인쇄 기능을 추가하지 않았다. 배포 전 실제 APK의 설치·서명·ABI·엔진 자산·해시, 전체 소스와 태그·패치·Git 이력 및 공개 다운로드를 검증한다. 최종 결과가 나오기 전 빈 Release나 예전 APK를 이번 결과로 안내하지 않는다.
+
+현재 산출물은 위 전체 CI의 `document-studio-mobile-b34d1ae60e6ad9d15b9dc54f543195997fc91858` 아티팩트에 있다. ARM64 APK430,327,692bytes, x86_64 APK442,214,182bytes다. 아직 `v0.8.12-preview` Release나 공개 APK 다운로드 검증이 완료된 상태가 아니다. 배포를 이어받는 절차와 정확한 SHA-256은 [AI 인수인계서](AI_HANDOFF_2026-12-18.md)에 기록한다.
