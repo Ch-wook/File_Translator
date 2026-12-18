@@ -80,7 +80,12 @@ const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
   }
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await frame.waitForFunction(()=>window.rhwpStudio.documentStudio.pageState().page>0);
+  const releaseTop=(await call('captureView')).scrollTop;
+  await frame.waitForFunction(top=>document.getElementById('scroll-container').scrollTop>top+20,releaseTop,{timeout:2500});
   await call('goToPage',9);
+  const jumpTop=(await call('captureView')).scrollTop;
+  await page.waitForTimeout(300);
+  assert.ok(Math.abs((await call('captureView')).scrollTop-jumpTop)<=1,'Page jump cancels a previous fling');
   page.once('dialog',dialog=>dialog.accept('20'));await page.locator('#page-number').click();
   await frame.waitForFunction(()=>window.rhwpStudio.documentStudio.pageState().page===19);
   const z=(await call('captureView')).zoom;
@@ -119,7 +124,7 @@ const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
   await reopened.waitForFunction(()=>window.rhwpStudio?.documentStudio?.pageState().page===19);
   assert.equal(await page.evaluate(()=>window.__writes),0);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  const result={pages:20,uniqueRenderedPages:20,uniqueVisibleCanvasPages:20,reopenedLastPage:true,continuousScroll:true,directLastPage:true,actualChromiumTouchPinch:true,actualChromiumSingleTouchScroll:true,readingDoubleTapZoom:true,
+  const result={pages:20,uniqueRenderedPages:20,uniqueVisibleCanvasPages:20,reopenedLastPage:true,continuousScroll:true,directLastPage:true,actualChromiumTouchPinch:true,actualChromiumSingleTouchScroll:true,inertialScrollAfterRelease:true,pageJumpCancelsFling:true,readingDoubleTapZoom:true,
    panAfterZoom:true,modeSwitchPagePreserved:true,phoneLandscapeViewport:true,fitPage:true,retry:true,documentWrites:0,
    originalUnchanged:true,firstReadyMs,zoomBefore:z,zoomAfter:zoomed.zoom,finalView,rendered,visibleHashes,
    limitations:['Chromium mobile viewport; not physical Android or Android screen rotation']};

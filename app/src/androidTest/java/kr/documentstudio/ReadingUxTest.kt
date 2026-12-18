@@ -135,6 +135,10 @@ class ReadingUxTest {
         }
         assertTrue("The visible blue handwriting is actually rendered",bluePixels>10)
         assertEquals("Hidden red handwriting must remain hidden in continuous reading",0,redPixels)
+        val device=androidx.test.uiautomator.UiDevice.getInstance(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation())
+        val bounds=pages.fetchSemanticsNode().boundsInRoot
+        assertTrue(device.swipe(bounds.center.x.toInt(),(bounds.top+bounds.height*.8f).toInt(),bounds.center.x.toInt(),(bounds.top+bounds.height*.25f).toInt(),8))
+        compose.waitUntil(15000){compose.activity.getSharedPreferences("reading-position",0).getInt(id+":page",0)>0}
         // Default continuous reading must reach actual distinct pages, including 100.
         for(index in listOf(1,49,99,60)){
             pages.performScrollToIndex(index);compose.waitForIdle()
@@ -195,7 +199,7 @@ class ReadingUxTest {
         }
         val output=File(compose.activity.getExternalFilesDir(null),"native-reading-ux").apply {mkdirs()}
         File(output,"pdf-100-page-navigation.json").writeText(org.json.JSONObject().put("pages",100).put("mixedSizesAndRotation",true)
-            .put("actualTwoPointerZoom",true).put("doubleTapZoom",true).put("page100ReachedAndRestored",true)
+            .put("actualOneFingerScroll",true).put("actualTwoPointerZoom",true).put("doubleTapZoom",true).put("page100ReachedAndRestored",true)
             .put("sourceHashUnchanged",true).put("visibleInkRendered",true).put("hiddenInkNotDisclosed",true).put("zoomBefore",before).put("zoomAfterPinch",pinched).toString(2))
     }
     @Test fun markdownStartsFormattedAndSaveFailureKeepsEditableRecovery(){

@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mobile-release-0811-${{ github.sha }}
+  group: mobile-release-0812-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -135,8 +135,8 @@ jobs:
         continue-on-error: true
         env:
           STUDIO_ABI: x86_64
-          STUDIO_PACKAGE: kr.documentstudio.qualitypreview
-          MODE_TEST_CLASSES: kr.documentstudio.SaveProcessRecoveryTest,kr.documentstudio.QualityUiTest,kr.documentstudio.BackupSafetyTest,kr.documentstudio.EncryptedBackupIntegrationTest,kr.documentstudio.ReadingUxTest,kr.documentstudio.ViewerNavigationTest,kr.documentstudio.DocumentTreeTest,kr.documentstudio.ConversionIntegrationTest,kr.documentstudio.PdfAnnotationsTest,kr.documentstudio.PdfImageEditingTest,kr.documentstudio.PdfInkAppearanceTest,kr.documentstudio.PdfMarkupUiTest,kr.documentstudio.MarkdownUiTest,kr.documentstudio.CommonMobileUiTest,kr.documentstudio.NativeOfficeFontTest,kr.documentstudio.DocumentOpenRegressionTest,kr.documentstudio.P0ModeUiTest,kr.documentstudio.OfficeDefaultRoutingTest,kr.documentstudio.NativeHangulModeSmokeTest,kr.documentstudio.NativeOfficeModeSmokeTest,kr.documentstudio.NativeHangulEditingTest
+          STUDIO_PACKAGE: kr.documentstudio.readerpreview
+          MODE_TEST_CLASSES: kr.documentstudio.DeveloperFileReadingTest,kr.documentstudio.SaveProcessRecoveryTest,kr.documentstudio.QualityUiTest,kr.documentstudio.BackupSafetyTest,kr.documentstudio.EncryptedBackupIntegrationTest,kr.documentstudio.ReadingUxTest,kr.documentstudio.ViewerNavigationTest,kr.documentstudio.DocumentTreeTest,kr.documentstudio.ConversionIntegrationTest,kr.documentstudio.PdfAnnotationsTest,kr.documentstudio.PdfImageEditingTest,kr.documentstudio.PdfInkAppearanceTest,kr.documentstudio.PdfMarkupUiTest,kr.documentstudio.MarkdownUiTest,kr.documentstudio.CommonMobileUiTest,kr.documentstudio.NativeOfficeFontTest,kr.documentstudio.DocumentOpenRegressionTest,kr.documentstudio.P0ModeUiTest,kr.documentstudio.OfficeDefaultRoutingTest,kr.documentstudio.NativeHangulModeSmokeTest,kr.documentstudio.NativeOfficeModeSmokeTest,kr.documentstudio.NativeHangulEditingTest
           STUDIO_STORE_PASSWORD: ${{ secrets.STUDIO_STORE_PASSWORD }}
           STUDIO_KEY_ALIAS: ${{ secrets.STUDIO_KEY_ALIAS }}
           STUDIO_KEY_PASSWORD: ${{ secrets.STUDIO_KEY_PASSWORD }}
@@ -158,7 +158,7 @@ jobs:
           python3 - <<'PY'
           import json,pathlib
           result=json.loads(pathlib.Path('artifacts/ci/android-summary.json').read_text())
-          assert result=={'tests':70,'failures':0,'errors':0,'skipped':0},result
+          assert result=={'tests':73,'failures':0,'errors':0,'skipped':0},result
           print('EXACT_ANDROID_ACCEPTANCE',result)
           PY
       - name: Verify ABI packages, signatures, all test results and exact source
