@@ -1,3 +1,24 @@
+# 문서 스튜디오 0.8.13-preview
+
+기존 7개 형식 문서 편집·개발 파일 열기·서명·로컬 변환·안전 저장/복구 엔진을 유지하면서 **TXT 읽기 스크롤 렌더링 최적화·관성 안정화**, **PDF 연속 보기 구독 최적화**, **서명 복구 상태 반영 안정화**를 적용한 개발 서명 프리뷰입니다.
+
+[휴대폰용 ARM64 APK](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.13-preview/document-studio-0.8.13-preview-arm64-v8a.apk) · [전체 소스 ZIP](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.13-preview/document-studio-0.8.13-preview-source.zip) · [작업 보고서·실제 성능·남은 제한](docs/SCROLL_OPTIMIZATION_RESULTS.md) · [Release·검증 ZIP·해시·패치·Git 이력](https://github.com/Ch-wook/File_Translator/releases/tag/v0.8.13-preview)
+
+TXT 읽기 관성 스크롤을 Choreographer 애니메이션 단계(`postOnAnimation`)로 옮기고, 읽기 전용·비선택 상태에서 경량 16줄 `RenderNode` 디스플레이 리스트 캐시와 무할당 줄 번호 그리기, `ACTION_UP` 프레임 지연 시 속도 유실 방지, 중복 배경 오버드로우 제거를 적용했습니다. PDF 연속 보기의 미사용 픽셀 오프셋 구독 제거와 서명 복구 UI의 `Dispatchers.Main.immediate` 반영도 포함했습니다.
+
+Android 35 x86_64 에뮬레이터 **73건**, 단위 **181건**(core 133·Office 2·app 46), JavaScript **28건**, 실제 엔진 브라우저 시나리오·TypeScript·lint·독립 저장 파서·기존 `0.8.12-preview` 공존 설치 검사 통과(실패·오류·건너뜀 0).
+
+같은 에뮬레이터 순차 비교에서 TXT는 UI `draw` 중앙값 `0.79→0.57ms`(최대 `10.05→7.45ms`, 0.8.12 최대 `38.64ms` 대비 -81%), 이동 거리 `5,503→8,802px`(+60%), PDF p95 `150.194→106.625ms`(-29%)를 기록했습니다. 단, 에뮬레이터 소프트웨어 GPU(SwiftShader) 특성상 TXT 관성 구간의 총 프레임 시간은 `50.198→67.142ms`로 높으며 실제 기기 60fps를 증명하지 않습니다. [세부 측정값·실패 이력·남은 제한](docs/SCROLL_OPTIMIZATION_RESULTS.md)을 함께 확인하세요.
+
+휴대폰용 ARM64 APK는 약 430.3MB(`430,344,076 bytes`)이며 기존 서명키를 사용할 수 없어 **문서 스튜디오 0.8.13 프리뷰**(`kr.documentstudio.scrollpreview`, versionCode 23)를 별도 설치합니다. 기존 0.8.12 앱·복구본·내 서명을 삭제하지 마세요. 외부 저장/백업한 파일로 옮길 수 있으며 비공개 데이터는 자동 이관하지 않습니다. Android 10+ 64비트, Office 기능은 Android 11+입니다.
+
+실제 ARM64 휴대폰·Samsung/Gboard·S펜·TalkBack·장시간/최대 RAM·운영 서명·스토어 검증은 미완료입니다. fresh npm 검사는 실행 의존성 0건이나 개발·빌드 도구 포함 **20건(낮음 3·보통 7·높음 8·치명 2)** 미해결 권고가 남아 있습니다. 상용 출시 완료 판정이 아니며, 과거 미푸시 0.8.0 원본 복구본이 아닙니다.
+
+[공개 다운로드·크기·SHA-256·기존 0.8.12 보존 확인서](docs/releases/0.8.13-preview-download-verification.json) — 10개 자산 확인 완료.
+
+<details>
+<summary>0.8.12 및 이전 구현·배포 기록</summary>
+
 # 문서 스튜디오 0.8.12-preview
 
 기존 문서 편집·서명·로컬 변환 엔진을 유지하면서 **개발 파일(`.env`·JSON·YAML·TOML·코드/설정/로그) 열기·파일명 보존**, **다중 페이지 연속 보기 검증**, **한글/TXT 관성 스크롤·PDF/Markdown 읽기 처리**를 보완한 개발 서명 프리뷰입니다.
@@ -210,6 +231,8 @@ node scripts/tests/hangul-mobile.cjs
 [사용 안내](docs/USER_GUIDE.md) · [한글 엔진 출처](web/hangul/PROVENANCE.md) · [Office 엔진 출처](officeruntime/PROVENANCE.md) · [오픈소스 고지](docs/THIRD_PARTY.md)
 
 0.7.0 이하 문서와 테스트 수는 과거 기록입니다. 이번 버전의 실기기 검증 결과로 합산하지 않습니다.
+
+</details>
 
 </details>
 
