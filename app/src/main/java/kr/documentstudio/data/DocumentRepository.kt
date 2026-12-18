@@ -101,7 +101,8 @@ class DocumentRepository(private val context: Context) {
                     if(zip.getEntry("base.bin")!=null && zip.getEntry("state.json")!=null) return importBackup(zip)
                 }
             }
-            val format = FormatDetector.detect(incoming,name,runCatching { context.contentResolver.getType(uri) }.getOrNull(),encoding)
+            val detected = FormatDetector.inspect(incoming,name,runCatching { context.contentResolver.getType(uri) }.getOrNull(),encoding)
+            val format = detected.format
             val old = existing?.let { restoreInternal(it.id) }
             val hash = digest(incoming)
             if(old!=null && old.sourceHash==hash && old.format==format) {
@@ -113,7 +114,7 @@ class DocumentRepository(private val context: Context) {
             val layers = if(format==Format.PDF) PdfEngine.importLayers(incoming) else old?.takeIf {it.format==format}?.edits?.layers ?: listOf(InkLayer())
             if(format==Format.PDF) { PdfEngine.inspect(incoming); PdfEngine.cleanOwned(incoming) }
             val base = File(dir,"${UUID.randomUUID()}.bin"); atomicCopy(incoming,base)
-            val s = build(id,name,format,uri.toString(),hash,base,encoding).let {
+            val s = build(id,name,format,uri.toString(),hash,base,encoding,detected.text).let {
                 val edits = it.edits.copy(strokes=strokes,layers=layers,paper=old?.edits?.paper ?: Paper.BLANK); it.copy(edits=edits,saved=edits)
             }
             checkpointInternal(s); s
@@ -233,8 +234,8 @@ class DocumentRepository(private val context: Context) {
         return if(providerWrites.list(id).any {it.phase in setOf("PREPARED","WRITING","VERIFIED","RECOVERY_REQUIRED")})
             accepted.copy(recoveryWarning="중단된 저장 기록이 있습니다. 저장 복구에서 이전 파일과 편집 결과를 확인하세요.") else accepted
     }
-    private fun build(id: String,name: String,format: Format,uri: String?,hash: String?,base: File,encoding: String="UTF-8"): Session {
-        val text = if(format in listOf(Format.TXT,Format.MD)) TextContent.decode(base.readBytes(),encoding) else null
+    private fun build(id: String,name: String,format: Format,uri: String?,hash: String?,base: File,encoding: String="UTF-8",decodedText: TextContent?=null): Session {
+        val text = if(format in listOf(Format.TXT,Format.MD)) decodedText ?: TextFiles.read(base,encoding) else null
         val pack = if(format in listOf(Format.DOCX,Format.XLSX,Format.PPTX,Format.HWPX)) PackageDocument.open(base) else null
         val pdf = if(format==Format.PDF) PdfEngine.inspect(base) else null
         val readOnlyReason=if(format==Format.HWP) LegacyDocument.hwpReadOnlyReason(base) else null

@@ -123,13 +123,35 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
  // Own the VIEW touch stream instead of relying on compatibility pointer events
  // or Android WebView's nested native panning. Editing keeps the engine handlers.
  let readTap:{x:number;y:number;time:number}|null=null;
- let readPan:{id:number;x:number;y:number;top:number;left:number;time:number;moved:boolean}|null=null;
+ let readPan:{id:number;x:number;y:number;top:number;left:number;time:number;moved:boolean,lastX:number,lastY:number,lastTime:number,vx:number,vy:number}|null=null;
+ let panFrame=0,flingFrame=0,pendingPan:{top:number;left:number}|null=null;
+ const flushPan=()=>{panFrame=0;const ih=input(),next=pendingPan;pendingPan=null;if(ih&&next&&!studioIsEditing()){ih.container.scrollTop=next.top;ih.container.scrollLeft=next.left;}};
+ const stopReadingMotion=()=>{cancelAnimationFrame(panFrame);cancelAnimationFrame(flingFrame);panFrame=flingFrame=0;pendingPan=null;readPan=null;};
+ (window as any).documentStudioStopReadingMotion=stopReadingMotion;
+ window.addEventListener('blur',stopReadingMotion);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReadingMotion();});
+ function fling(vx:number,vy:number){
+   let previous=performance.now(),elapsed=0;
+   const tick=(time:number)=>{
+     flingFrame=0;const ih=input();if(!ih||studioIsEditing()||document.hidden)return;
+     const dt=Math.min(32,Math.max(0,time-previous));previous=time;elapsed+=dt;
+     const sc=ih.container,oldX=sc.scrollLeft,oldY=sc.scrollTop;
+     sc.scrollLeft=Math.max(0,Math.min(sc.scrollWidth-sc.clientWidth,oldX+vx*dt));
+     sc.scrollTop=Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,oldY+vy*dt));
+     if(Math.abs(sc.scrollLeft-oldX)<.5)vx=0;if(Math.abs(sc.scrollTop-oldY)<.5)vy=0;
+     const decay=Math.exp(-dt/240);vx*=decay;vy*=decay;
+     if(elapsed<1300&&Math.hypot(vx,vy)>.025)flingFrame=requestAnimationFrame(tick);
+   };
+   if(Math.hypot(vx,vy)>.08)flingFrame=requestAnimationFrame(tick);
+ }
+
  document.addEventListener('touchstart',e=>{
+   stopReadingMotion();
    const ih=input(),target=e.target as Element;
    if(studioIsEditing()||!ih||e.touches.length!==1||!target.closest('#scroll-container')||
       target.closest('a,button,input,textarea,[contenteditable=true]')){readPan=null;return;}
    const t=e.touches[0];
-   readPan={id:t.identifier,x:t.clientX,y:t.clientY,top:ih.container.scrollTop,left:ih.container.scrollLeft,time:e.timeStamp,moved:false};
+   readPan={id:t.identifier,x:t.clientX,y:t.clientY,top:ih.container.scrollTop,left:ih.container.scrollLeft,time:e.timeStamp,moved:false,lastX:t.clientX,lastY:t.clientY,lastTime:e.timeStamp,vx:0,vy:0};
  },{passive:true,capture:true});
  document.addEventListener('touchmove',e=>{
    const p=readPan,ih=input();if(!p||!ih||studioIsEditing()||e.touches.length!==1)return;
@@ -139,11 +161,16 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
    p.moved=true;readTap=null;e.preventDefault();e.stopImmediatePropagation();
    // Actual engine scroll container; virtual page visibility and page counters
    // continue to follow its native scroll event, without reparsing or writing.
-   ih.container.scrollTop=p.top-dy;ih.container.scrollLeft=p.left-dx;refresh();
+   const dt=e.timeStamp-p.lastTime;
+   if(dt>0){const weight=dt>100?1:.45;p.vx=p.vx*(1-weight)+(p.lastX-t.clientX)/dt*weight;p.vy=p.vy*(1-weight)+(p.lastY-t.clientY)/dt*weight;}
+   p.lastX=t.clientX;p.lastY=t.clientY;p.lastTime=e.timeStamp;
+   pendingPan={top:p.top-dy,left:p.left-dx};if(!panFrame)panFrame=requestAnimationFrame(flushPan);
  },{passive:false,capture:true});
  document.addEventListener('touchend',e=>{
    const p=readPan;readPan=null;const ih=input();
-   if(!p||!ih||studioIsEditing()||e.touches.length||p.moved||e.timeStamp-p.time>350||Date.now()<suppressUntil)return;
+   if(!p||!ih||studioIsEditing()||e.touches.length)return;
+   if(p.moved){cancelAnimationFrame(panFrame);flushPan();if(e.timeStamp-p.lastTime<100)fling(Math.max(-3,Math.min(3,p.vx)),Math.max(-3,Math.min(3,p.vy)));return;}
+   if(e.timeStamp-p.time>350||Date.now()<suppressUntil)return;
    const t=e.changedTouches[0];if(!t||Math.hypot(t.clientX-p.x,t.clientY-p.y)>10)return;
    if(readTap&&p.time-readTap.time<300&&Math.hypot(t.clientX-readTap.x,t.clientY-readTap.y)<32){
      const box=ih.container.getBoundingClientRect(),vp=ih.viewportManager;
@@ -151,7 +178,7 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
      readTap=null;e.preventDefault();e.stopImmediatePropagation();refresh();(window.parent as any).documentStudioHost?.toolsChanged?.();
    }else readTap={x:t.clientX,y:t.clientY,time:e.timeStamp};
  },{passive:false,capture:true});
- document.addEventListener('touchcancel',()=>{readPan=null;readTap=null;},{passive:true,capture:true});
+ document.addEventListener('touchcancel',()=>{stopReadingMotion();readTap=null;},{passive:true,capture:true});
  // Pinch the document viewport, never the page's character sizes.
  let pinch:{distance:number;zoom:number}|null=null;
  const distance=(touches:TouchList)=>Math.hypot(touches[1].clientX-touches[0].clientX,touches[1].clientY-touches[0].clientY);
@@ -159,7 +186,7 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
    const ih=input(),target=e.target as Element;
    if(!ih||!target.closest('#scroll-container')||target.closest('#studio-touch-layer'))return;
    if(e.touches.length===2&&!ih.isComposing&&!ih._iosComposing){
-     cancelPress();readPan=null;readTap=null;
+     cancelPress();stopReadingMotion();readTap=null;
      if(objectGesture){mouse('mouseup',objectGesture.x,objectGesture.y,document);objectGesture=null;}
      pinch={distance:Math.max(1,distance(e.touches)),zoom:ih.viewportManager.getZoom()};
      suppressUntil=Date.now()+10000;e.preventDefault();e.stopImmediatePropagation();

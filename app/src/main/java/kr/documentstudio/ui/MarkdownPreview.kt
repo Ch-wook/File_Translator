@@ -37,13 +37,14 @@ fun MarkdownPreview(text: String,busy: Boolean=false,onChange: (String)->Unit={}
     val pendingY=remember(viewportKey){intArrayOf(-1)}
     val textZoom=(displaySize.coerceIn(8f,72f)/16f*100f*LocalDensity.current.fontScale).roundToInt().coerceIn(40,900)
     val family=when(displayFont){"시스템 고딕"->"sans-serif";"시스템 바탕"->"serif";"고정폭"->"monospace";else->displayFont.takeIf {it in EditorFonts.files} ?: "sans-serif"}
-    val rendered by produceState("",text,token) {
+    val rendered by produceState<String?>(null,text,token) {
         delay(150)
         // MarkdownTasks owns the actual parser. Do not construct unused parsers
         // or reparse the document merely for a color/font/display change.
         value=withContext(Dispatchers.Default){MarkdownTasks.html(text,token)}
     }
     val html=remember(rendered,dark,family) {
+        if(rendered==null)return@remember null
         val fonts=EditorFonts.files.entries.joinToString("\n"){(name,file)->
             "@font-face{font-family:'"+name+"';src:url('https://markdown.documentstudio.local/fonts/"+file+"') format('truetype');font-display:swap}"
         }
@@ -95,7 +96,7 @@ fun MarkdownPreview(text: String,busy: Boolean=false,onChange: (String)->Unit={}
         controller?.bind(view)
         if(view.settings.standardFontFamily!=family)view.settings.standardFontFamily=family
         if(view.settings.textZoom!=textZoom)view.settings.textZoom=textZoom
-        if(view.tag!=html) {
+        if(html!=null && view.tag!=html) {
             pendingY[0]=if(view.tag==null)preferences.getInt(viewportKey+":mdY",0) else view.scrollY
             displayed[0]=text;view.loadDataWithBaseURL("https://markdown.documentstudio.local/",html,"text/html","UTF-8",null);view.tag=html
         }

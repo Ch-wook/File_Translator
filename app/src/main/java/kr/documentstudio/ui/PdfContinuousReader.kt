@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kr.documentstudio.data.*
@@ -35,6 +37,7 @@ private val readerSlots=Semaphore(2)
 
 /** All logical pages remain in the lazy list; only nearby composed pages own rasters. */
 @Composable
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolean,horizontal: Boolean=false,
                         onVisiblePage: (Int)->Unit,onEditPage: ((Int)->Unit)?,initialZoom: Float=1f,
                         onZoomChanged: (Float)->Unit={},initialOffset: Int=0,initialAnchorPage: Int=page,
@@ -62,6 +65,7 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
     val list=rememberLazyListState(initialAnchorPage.coerceIn(0,count-1),initialOffset.coerceAtLeast(0))
     val pan=rememberScrollState()
     val scope=rememberCoroutineScope()
+    var panJob by remember {mutableStateOf<Job?>(null)}
     val density=LocalDensity.current
     var seenNavigation by remember {mutableIntStateOf(navigationRequest)}
     val pager=rememberPagerState(initialPage=page.coerceIn(0,count-1),pageCount={count})
@@ -91,9 +95,15 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
         }.collect {(anchor,offset,index)->
             val current=index.coerceIn(0,count-1)
             if(previousPage!=current){visiblePage(current);previousPage=current}
-            positionChanged(anchor.coerceIn(0,count-1),offset)
         }
     }
+    // A scroll offset is not document state. Do not recompose the entire editor
+    // for each pixel; the final live anchor is also sampled directly on close.
+    LaunchedEffect(list,pager,horizontal) {
+        snapshotFlow {if(horizontal)pager.currentPage to 0 else list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset}
+            .distinctUntilChanged().debounce(180).collect {(anchor,offset)->positionChanged(anchor.coerceIn(0,count-1),offset)}
+    }
+    val moving by remember(list,pager,horizontal) {derivedStateOf {if(horizontal)pager.isScrollInProgress else list.isScrollInProgress}}
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFE5E5DF))) {
         val viewportWidth=with(density){maxWidth.toPx()}
         val viewportHeight=with(density){maxHeight.toPx()}
@@ -119,13 +129,14 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
                 val newLeft=max(gutter,(viewportWidth-basePixels*next)/2f)
                 val x=((pan.value+oldFocus.x-oldLeft)*ratio+newLeft-newFocus.x).roundToInt()
                 zoom=next
-                scope.launch {withFrameNanos{};pan.scrollTo(x.coerceAtLeast(0))}
+                panJob?.cancel();panJob=scope.launch {withFrameNanos{};pan.scrollTo(x.coerceAtLeast(0))}
             } else zoom=next
         }
         val zoomAction by rememberUpdatedState<(Float,Offset,Offset)->Unit>(::changeZoom)
         val zoomValue by rememberUpdatedState(zoom)
         val center=Offset(viewportWidth/2f,viewportHeight/2f)
         SideEffect {
+            controller?.readPosition={if(horizontal)pager.currentPage to 0 else list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset}
             controller?.zoom=zoom
             controller?.selected=null
             controller?.setZoom={zoomAction(it,center,center)}
@@ -167,7 +178,7 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
             }
             if(horizontal) HorizontalPager(pager,modifier=Modifier.fillMaxSize().semantics {contentDescription="PDF 가로 페이지 목록"},userScrollEnabled=!busy && zoom<=1f) {index->
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp)) {
-                    ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth))
+                    ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth),moving)
                 }
             } else Box(Modifier.fillMaxSize().horizontalScroll(pan)) {
                 LazyColumn(Modifier.width(surfaceWidth).fillMaxHeight().semantics {
@@ -176,7 +187,7 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
                 },state=list,contentPadding=PaddingValues(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),userScrollEnabled=!busy) {
                     items(count,key={it}) {index->
                         Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
-                            ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth))
+                            ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth),moving)
                         }
                     }
                 }
@@ -186,14 +197,18 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
 }
 
 @Composable
-private fun ContinuousPage(s: Session,index: Int,busy: Boolean,renderer: PdfReadRenderer?,edit: (()->Unit)?,modifier: Modifier=Modifier) {
+private fun ContinuousPage(s: Session,index: Int,busy: Boolean,renderer: PdfReadRenderer?,edit: (()->Unit)?,modifier: Modifier=Modifier,moving: Boolean=false) {
     val density=LocalDensity.current
     var viewportPixels by remember {mutableIntStateOf(with(density){360.dp.roundToPx()})}
-    val rasterWidth=PdfRasterBudget.requestedWidth(viewportPixels.coerceAtLeast(1),1f)
     var retry by remember {mutableIntStateOf(0)}
     var failure by remember(s.base,index,retry) {mutableStateOf<String?>(null)}
     val ink=remember(s.edits.strokes,s.edits.layers,index) {kr.documentstudio.core.InkLayers.ordered(s.edits).filter {it.anchor=="pdf:$index"}}
     var bitmap by remember(s.base,index) {mutableStateOf<Bitmap?>(null)}
+    var lastRequestedWidth by remember(s.base,index) {mutableIntStateOf(512)}
+    // Newly visible pages paint a small real preview during a fling. Keep an
+    // existing raster, then request the final resolution when movement settles.
+    val desiredWidth=PdfRasterBudget.requestedWidth(viewportPixels.coerceAtLeast(1),1f)
+    val rasterWidth=if(moving)if(bitmap!=null)lastRequestedWidth else minOf(512,desiredWidth) else desiredWidth
     val size=s.pdf?.pageSizes?.getOrNull(index)
     val aspect=if(size!=null)size.width/size.height else 595f/842f
     val owned=remember(s.base,index) {mutableSetOf<Bitmap>()}
@@ -211,7 +226,7 @@ private fun ContinuousPage(s: Session,index: Int,busy: Boolean,renderer: PdfRead
                 }
             }
             val image=produced!!
-            owned+=image;bitmap=image;produced=null
+            owned+=image;lastRequestedWidth=rasterWidth;bitmap=image;produced=null
         } catch(e: CancellationException) {produced?.recycle();throw e}
         catch(e: Exception) {produced?.recycle();failure="페이지를 표시하지 못했습니다. 다시 불러오세요."}
     }

@@ -29,6 +29,7 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
     if(s.format in EditorPolicy.visualFormats) {VisualDocumentWorkspace(s,settings,vm,busy,presentation,openOffice);return}
     val family=WorkspaceFamily.of(s.format)
     val editing=presentation.allowsMutation
+    val currentEditing by rememberUpdatedState(editing)
     var panel by rememberSaveable(s.id) {mutableStateOf<String?>(null)}
     var preview by rememberSaveable(s.id) {mutableStateOf(s.format==Format.MD)}
     var ink by rememberSaveable(s.id) {mutableStateOf(false)}
@@ -67,7 +68,10 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
         reader?.search={if(s.format==Format.PDF)panel="PDF 검색" else {preview=false;search=true}}
         reader?.settings={panel="보기 설정"}
     }
-    DisposableEffect(s.id) {onDispose {readerPreferences.edit().putInt(s.id+":page",page).putInt(s.id+":anchorPage",readingAnchorPage).putInt(s.id+":offset",readingOffset).putBoolean(s.id+":continuous",continuous).putFloat(s.id+":zoom",pdfController.zoom).apply()}}
+    DisposableEffect(s.id) {onDispose {
+        val live=if(s.format==Format.PDF&&continuous&&!currentEditing)pdfController.readPosition?.invoke() else null
+        readerPreferences.edit().putInt(s.id+":page",page).putInt(s.id+":anchorPage",live?.first ?: readingAnchorPage).putInt(s.id+":offset",live?.second ?: readingOffset).putBoolean(s.id+":continuous",continuous).putFloat(s.id+":zoom",pdfController.zoom).apply()
+    }}
     LaunchedEffect(page,readingAnchorPage,readingOffset,readingZoom,continuous){kotlinx.coroutines.delay(350);readerPreferences.edit().putInt(s.id+":page",page).putInt(s.id+":anchorPage",readingAnchorPage).putInt(s.id+":offset",readingOffset).putBoolean(s.id+":continuous",continuous).putFloat(s.id+":zoom",readingZoom).apply()}
     LaunchedEffect(s.base) {updatePage(page)}
     LaunchedEffect(editing) {panel=null;if(!editing)ink=false;if(s.format==Format.MD)preview=!editing}

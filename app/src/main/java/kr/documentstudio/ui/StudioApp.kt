@@ -135,7 +135,7 @@ fun StudioApp(vm: EditorViewModel) {
             }
         }
     }
-    val saveAs: ()->Unit = { state.session?.let { s -> pendingSaveId=s.id;saveLaunchers.getValue(s.format).launch(s.name.substringBeforeLast('.',s.name)+".${s.format.extension}") } }
+    val saveAs: ()->Unit = { state.session?.let { s -> pendingSaveId=s.id;saveLaunchers.getValue(s.format).launch(TextFiles.saveName(s.name,s.format)) } }
     val save: ()->Unit = { state.session?.let { s -> if(s.uri==null || s.pdf?.archival==true) saveAs() else vm.save(Uri.parse(s.uri),s.id) } }
     LaunchedEffect(state.saveRequest,state.busy) {
         val id=state.saveRequest

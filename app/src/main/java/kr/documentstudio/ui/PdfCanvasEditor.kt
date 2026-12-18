@@ -28,6 +28,7 @@ import kr.documentstudio.data.*
 import java.io.File
 
 class PdfEditorController {
+    var readPosition: (() -> Pair<Int,Int>)?=null
     var selected by mutableStateOf<Any?>(null)
     var zoom by mutableFloatStateOf(1f)
     var setZoom: (Float)->Unit={}

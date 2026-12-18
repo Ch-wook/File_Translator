@@ -15,6 +15,7 @@ function studioCaptureView() {
 }
 async function studioRestoreView(state: any): Promise<void> {
   if (!state || !canvasView || !studioFrame) return;
+  (window as any).documentStudioStopReadingMotion?.();
   const viewport = canvasView.getViewportManager();
   const zoom = Number(state.zoom);
   if (Number.isFinite(zoom) && zoom >= 0.1 && zoom <= 5 && Math.abs(zoom-viewport.getZoom()) > 0.0001) viewport.setZoom(zoom);
@@ -46,6 +47,7 @@ function studioPageState() {
   return {page:Math.max(0,Math.min(count-1,index)),pages:count,zoom:canvasView?.getViewportManager().getZoom()??1};
 }
 async function studioGoToPage(index:number) {
+  (window as any).documentStudioStopReadingMotion?.();
   if(!Number.isInteger(index)||index<0||index>=wasm.pageCount||!canvasView||!studioFrame)throw new Error('페이지 번호를 확인하세요.');
   const vs=canvasView.getVirtualScroll(),vp=canvasView.getViewportManager();
   vp.setScrollTop(Math.max(0,vs.getPageOffset(index)-12));
@@ -53,6 +55,7 @@ async function studioGoToPage(index:number) {
   return studioPageState();
 }
 async function studioFitPage() {
+  (window as any).documentStudioStopReadingMotion?.();
   if(!canvasView||!studioFrame||!wasm.pageCount)return;
   const index=studioPageState().page,info=wasm.getPageInfo(index);
   const zoom=Math.max(.1,Math.min(5,(studioFrame.clientWidth-24)/info.width,(studioFrame.clientHeight-24)/info.height));
