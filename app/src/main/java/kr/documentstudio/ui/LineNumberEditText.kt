@@ -217,7 +217,6 @@ class LineNumberEditText(context: Context): EditText(context) {
         if(chunkHeight<=0 || width<=0 || chunkHeight>MAX_LAYER_DIMENSION || width>MAX_LAYER_DIMENSION) return null
         val node=existing ?: RenderNode("txt-chunk-$chunkIndex").also {map[chunkIndex]=it}
         node.setPosition(0,0,width,chunkHeight)
-        node.setUseCompositingLayer(true,null)
         val rc=node.beginRecording(width,chunkHeight)
         try {
             val textPaint=paint
@@ -298,8 +297,8 @@ class LineNumberEditText(context: Context): EditText(context) {
     }
     companion object {
         private const val CHUNK_LINES=16
-        private const val MAX_CACHED_CHUNKS=8
-        private const val MAX_LAYER_DIMENSION=2048
+        private const val MAX_CACHED_CHUNKS=16
+        private const val MAX_LAYER_DIMENSION=4096
         internal fun formatPositiveInt(value: Int,buf: CharArray): Int {
             var n=value
             var pos=buf.size

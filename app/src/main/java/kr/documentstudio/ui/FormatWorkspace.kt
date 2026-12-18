@@ -89,7 +89,8 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
     BoxWithConstraints(Modifier.fillMaxSize().testTag("workspace-${family.name.lowercase()}")) {
       val sheetLimit=(maxHeight*.4f).coerceAtMost(280.dp)
       Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE8ECF3))) {
+        val opaqueNativeText=!(editing && ink) && s.format!=Format.PDF && !(preview && s.format==Format.MD)
+        Box(if(opaqueNativeText) Modifier.weight(1f).fillMaxWidth() else Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE8ECF3))) {
             when {
                 editing && ink->DrawingPage(s,null,page,settings,vm,busy)
                 s.format==Format.PDF && !editing && continuous && (s.pdf?.pages ?: 0)>1->PdfContinuousReader(s,page,navigationRequest,busy,onVisiblePage=updatePage,onEditPage=null,initialZoom=readingZoom,onZoomChanged={readingZoom=it;pdfController.zoom=it},initialOffset=readingOffset,initialAnchorPage=readingAnchorPage,onPositionChanged={index,offset->readingAnchorPage=index;readingOffset=offset},controller=pdfController)
