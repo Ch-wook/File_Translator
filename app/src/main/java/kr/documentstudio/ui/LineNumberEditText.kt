@@ -14,25 +14,59 @@ class LineNumberEditText(context: Context): EditText(context) {
         set(value) {if(field!=value)stopReaderScroll();field=value}
     private var readerScroller: android.widget.OverScroller?=null
     private var selectingByLongPress=false
-    private val readingGestures by lazy {android.view.GestureDetector(context,object: android.view.GestureDetector.SimpleOnGestureListener(){
-        override fun onFling(first: android.view.MotionEvent?,last: android.view.MotionEvent,velocityX: Float,velocityY: Float): Boolean {
-            if(!documentReadOnly||selectingByLongPress||hasSelection())return false
-            val textLayout=layout ?: return false
-            val maxY=(textLayout.height+compoundPaddingTop+compoundPaddingBottom-height).coerceAtLeast(0)
-            var maxX=0
-            if(!wrapLines)for(line in textLayout.getLineForVertical(scrollY)..textLayout.getLineForVertical(scrollY+height))
-                maxX=maxOf(maxX,kotlin.math.ceil(textLayout.getLineRight(line).toDouble()).toInt()+compoundPaddingLeft+compoundPaddingRight-width)
-            val fling=readerScroller ?: android.widget.OverScroller(context).also {readerScroller=it}
-            fling.fling(scrollX,scrollY,(-velocityX).toInt(),(-velocityY).toInt(),0,maxX.coerceAtLeast(0),0,maxY)
-            postInvalidateOnAnimation();return true
-        }
-    }).apply {setIsLongpressEnabled(false)}}
+    private var velocity: android.view.VelocityTracker?=null
+    private var downX=0f;private var downY=0f;private var lastX=0f;private var lastY=0f
+    private var readerDragging=false
+    private fun readingBounds(): Pair<Int,Int> {
+        val current=layout ?: return 0 to 0
+        val maxY=(current.height+compoundPaddingTop+compoundPaddingBottom-height).coerceAtLeast(0)
+        var maxX=0
+        if(!wrapLines)for(line in current.getLineForVertical(scrollY)..current.getLineForVertical(scrollY+height))
+            maxX=maxOf(maxX,kotlin.math.ceil(current.getLineRight(line).toDouble()).toInt()+compoundPaddingLeft+compoundPaddingRight-width)
+        return maxX.coerceAtLeast(0) to maxY
+    }
     fun stopReaderScroll(){readerScroller?.forceFinished(true)}
     override fun performLongClick(): Boolean {selectingByLongPress=true;stopReaderScroll();return super.performLongClick()}
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        if(event.actionMasked==android.view.MotionEvent.ACTION_DOWN){stopReaderScroll();selectingByLongPress=false}
-        if(documentReadOnly&&event.pointerCount==1)readingGestures.onTouchEvent(event)
-        else stopReaderScroll()
+        if(!documentReadOnly || event.pointerCount>1){stopReaderScroll();velocity?.recycle();velocity=null;readerDragging=false;return super.onTouchEvent(event)}
+        when(event.actionMasked){
+            android.view.MotionEvent.ACTION_DOWN->{
+                stopReaderScroll();selectingByLongPress=false;readerDragging=false
+                downX=event.x;downY=event.y;lastX=event.x;lastY=event.y
+                velocity?.recycle();velocity=android.view.VelocityTracker.obtain().also {it.addMovement(event)}
+            }
+            android.view.MotionEvent.ACTION_MOVE->{
+                velocity?.addMovement(event)
+                val slop=android.view.ViewConfiguration.get(context).scaledTouchSlop
+                if(!selectingByLongPress && !readerDragging && kotlin.math.hypot(event.x-downX,event.y-downY)>slop){
+                    readerDragging=true;cancelLongPress();parent?.requestDisallowInterceptTouchEvent(true)
+                    val cancel=android.view.MotionEvent.obtain(event);cancel.action=android.view.MotionEvent.ACTION_CANCEL
+                    try{super.onTouchEvent(cancel)}finally{cancel.recycle()}
+                }
+                if(readerDragging){
+                    val (maxX,maxY)=readingBounds()
+                    scrollTo((scrollX+lastX-event.x).toInt().coerceIn(0,maxX),(scrollY+lastY-event.y).toInt().coerceIn(0,maxY))
+                    lastX=event.x;lastY=event.y;return true
+                }
+            }
+            android.view.MotionEvent.ACTION_UP->{
+                val dragged=readerDragging;readerDragging=false
+                if(dragged){
+                    velocity?.addMovement(event)
+                    val config=android.view.ViewConfiguration.get(context)
+                    velocity?.computeCurrentVelocity(1000,config.scaledMaximumFlingVelocity.toFloat())
+                    val vx=velocity?.xVelocity ?: 0f;val vy=velocity?.yVelocity ?: 0f
+                    val (maxX,maxY)=readingBounds()
+                    if(kotlin.math.hypot(vx,vy)>=config.scaledMinimumFlingVelocity){
+                        val fling=readerScroller ?: android.widget.OverScroller(context).also {readerScroller=it}
+                        fling.fling(scrollX,scrollY,(-vx).toInt(),(-vy).toInt(),0,maxX,0,maxY);postInvalidateOnAnimation()
+                    }
+                }
+                velocity?.recycle();velocity=null;parent?.requestDisallowInterceptTouchEvent(false)
+                if(dragged)return true
+            }
+            android.view.MotionEvent.ACTION_CANCEL->{stopReaderScroll();readerDragging=false;velocity?.recycle();velocity=null}
+        }
         return super.onTouchEvent(event)
     }
     override fun computeScroll(){
@@ -40,7 +74,7 @@ class LineNumberEditText(context: Context): EditText(context) {
         if(documentReadOnly&&fling?.computeScrollOffset()==true){scrollTo(fling.currX,fling.currY);postInvalidateOnAnimation()}
         else super.computeScroll()
     }
-    override fun onDetachedFromWindow(){stopReaderScroll();super.onDetachedFromWindow()}
+    override fun onDetachedFromWindow(){stopReaderScroll();velocity?.recycle();velocity=null;super.onDetachedFromWindow()}
     var onSelectionUpdate: ((Int,Int)->Unit)?=null
     override fun onCreateInputConnection(info: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection? =
         if(documentReadOnly) null else super.onCreateInputConnection(info)
