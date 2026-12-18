@@ -34,10 +34,16 @@ class ReaderScrollPerformanceTest {
         if(name=="pdf")compose.waitUntil(30000){compose.onAllNodesWithContentDescription("연속 보기 1페이지").fetchSemanticsNodes().isNotEmpty()}
         val data=java.util.Collections.synchronizedList(mutableListOf<Double>())
         val thread=HandlerThread("reader-frame-measurement").apply {start()}
+        val parts=java.util.Collections.synchronizedList(mutableListOf<JSONObject>())
         var dropped=0
         val listener=Window.OnFrameMetricsAvailableListener {_,metrics,count->
             val ms=metrics.getMetric(FrameMetrics.TOTAL_DURATION)/1e6
-            if(ms>0&&ms<10000&&data.size<5000)data.add(ms)
+            if(ms>0&&ms<10000&&data.size<5000){
+                data.add(ms)
+                parts.add(JSONObject().put("total",ms).put("input",metrics.getMetric(FrameMetrics.INPUT_HANDLING_DURATION)/1e6)
+                    .put("measure",metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION)/1e6).put("draw",metrics.getMetric(FrameMetrics.DRAW_DURATION)/1e6)
+                    .put("sync",metrics.getMetric(FrameMetrics.SYNC_DURATION)/1e6).put("commands",metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION)/1e6))
+            }
             dropped+=count
         }
         compose.runOnUiThread {context.window.addOnFrameMetricsAvailableListener(listener,Handler(thread.looper))}
@@ -57,7 +63,7 @@ class ReaderScrollPerformanceTest {
         val result=JSONObject().put("samples",values.size).put("medianMs",values[values.size/2])
             .put("p95Ms",values[(kotlin.math.ceil(values.size*.95).toInt()-1).coerceIn(0,values.lastIndex)])
             .put("over16_67ms",values.count {it>16.667}).put("over32ms",values.count {it>32}).put("callbackDrops",dropped)
-            .put("durationMs",SystemClock.elapsedRealtime()-started).put("frameMs",JSONArray(values))
+            .put("framePartsMs",JSONArray(synchronized(parts){parts.toList()})).put("durationMs",SystemClock.elapsedRealtime()-started).put("frameMs",JSONArray(values))
             .put("sourceUnchanged",true).put("physicalDeviceTested",false).put("bytes",file.length()).put("sixActualAndroidSwipes",true)
         File(context.getExternalFilesDir(null),"reader-scroll/$name.json").apply {parentFile!!.mkdirs();writeText(result.toString(2))}
     }

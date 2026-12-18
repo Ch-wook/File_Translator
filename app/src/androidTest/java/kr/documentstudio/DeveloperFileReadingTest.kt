@@ -75,10 +75,22 @@ class DeveloperFileReadingTest {
         lateinit var editor: LineNumberEditText
         compose.runOnUiThread {editor=find(context.window.decorView,LineNumberEditText::class.java)!!;assertTrue(editor.documentReadOnly);editor.clearFocus()}
         val point=IntArray(2);compose.runOnUiThread {editor.getLocationOnScreen(point)}
-        assertTrue(device.swipe(point[0]+editor.width/2,point[1]+editor.height*4/5,point[0]+editor.width/2,point[1]+editor.height/4,8))
-        var atRelease=0;compose.runOnUiThread {atRelease=editor.scrollY}
-        compose.waitUntil(5000){var y=0;compose.runOnUiThread {y=editor.scrollY};y>atRelease+20}
-        compose.runOnUiThread {editor.stopReaderScroll()}
+        val atRelease=java.util.concurrent.atomic.AtomicInteger(-1)
+        val positions=java.util.Collections.synchronizedList(mutableListOf<Int>())
+        compose.runOnUiThread {
+            editor.setOnTouchListener {view,event->if(event.actionMasked==android.view.MotionEvent.ACTION_UP)atRelease.set(view.scrollY);false}
+            editor.setOnScrollChangeListener {_,_,y,_,_->if(atRelease.get()>=0&&positions.size<500)positions.add(y)}
+        }
+        try{
+            assertTrue(device.swipe(point[0]+editor.width/2,point[1]+editor.height*4/5,point[0]+editor.width/2,point[1]+editor.height/4,8))
+            assertTrue("Actual finger UP reaches the reader",atRelease.get()>=0)
+            compose.waitUntil(5000){var y=0;compose.runOnUiThread {y=editor.scrollY};y>atRelease.get()+20}
+            val samples=synchronized(positions){positions.toList()}
+            assertTrue("The reader must not jump back during its coast",samples.zipWithNext().all {(a,b)->b>=a-2})
+        }finally{
+            compose.runOnUiThread {editor.stopReaderScroll();editor.setOnTouchListener(null);editor.setOnScrollChangeListener(null)}
+            evidence("text-kinetic-observation",JSONObject().put("atActualFingerUp",atRelease.get()).put("positionsAfterUp",org.json.JSONArray(synchronized(positions){positions.toList()})).put("height",editor.height).put("layoutHeight",editor.layout?.height ?: -1))
+        }
         assertEquals(hash,DocumentRepository.digest(original));assertFalse(vm.state.value.session!!.dirty)
         evidence("text-kinetic-scroll",JSONObject().put("actualAndroidTouch",true).put("afterReleaseMotion",true).put("sourceUnchanged",true))
     }
