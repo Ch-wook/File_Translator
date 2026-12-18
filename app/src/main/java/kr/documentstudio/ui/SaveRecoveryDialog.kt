@@ -63,10 +63,12 @@ fun SaveRecoveryDialog(repository: DocumentRepository,message: (String)->Unit,cl
                 Triple(java.io.File(context.filesDir,"signatures.json").isFile || java.io.File(context.filesDir,"signatures.json.bak").isFile,
                     runCatching {store.read()}.isFailure,store.canRestorePrevious())
             }
-            signatures=state.first;signatureBad=state.second;previous=state.third
+            withContext(Dispatchers.Main.immediate) {
+                signatures=state.first;signatureBad=state.second;previous=state.third
+            }
         } catch(e: kotlinx.coroutines.CancellationException){throw e}
-        catch(e: Exception){signatureError=UserProblems.explain(e).advice;status=signatureError.orEmpty()}
-        finally {signatureLoading=false}
+        catch(e: Exception){withContext(Dispatchers.Main.immediate) {signatureError=UserProblems.explain(e).advice;status=signatureError.orEmpty()}}
+        finally {withContext(kotlinx.coroutines.NonCancellable+Dispatchers.Main.immediate) {signatureLoading=false}}
     }
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {uri->
         val id=pendingId;pendingId=null;val before=original

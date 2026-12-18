@@ -32,6 +32,7 @@ class LineNumberEditText(context: Context): EditText(context) {
     private var selectingByLongPress=false
     private var velocity: android.view.VelocityTracker?=null
     private var downX=0f;private var downY=0f;private var lastX=0f;private var lastY=0f
+    private var lastMoveTime=0L;private var lastMoveDx=0f;private var lastMoveDy=0f;private var lastMoveDt=0L
     private var readerDragging=false
     private fun maxScrollY(): Int {
         val current=layout ?: return 0
@@ -78,6 +79,7 @@ class LineNumberEditText(context: Context): EditText(context) {
             android.view.MotionEvent.ACTION_DOWN->{
                 stopReaderScroll();selectingByLongPress=false;readerDragging=false
                 downX=event.x;downY=event.y;lastX=event.x;lastY=event.y
+                lastMoveTime=event.eventTime;lastMoveDx=0f;lastMoveDy=0f;lastMoveDt=0L
                 velocity?.recycle();velocity=android.view.VelocityTracker.obtain().also {it.addMovement(event)}
             }
             android.view.MotionEvent.ACTION_MOVE->{
@@ -88,8 +90,13 @@ class LineNumberEditText(context: Context): EditText(context) {
                     try{super.onTouchEvent(cancel)}finally{cancel.recycle()}
                 }
                 if(readerDragging){
-                    val nextX=(scrollX+lastX-event.x).toInt().coerceIn(0,maxScrollX())
-                    val nextY=(scrollY+lastY-event.y).toInt().coerceIn(0,maxScrollY())
+                    val dx=event.x-lastX;val dy=event.y-lastY
+                    if(dx!=0f || dy!=0f){
+                        val dt=(event.eventTime-lastMoveTime).coerceAtLeast(1L)
+                        lastMoveDx=dx;lastMoveDy=dy;lastMoveDt=dt;lastMoveTime=event.eventTime
+                    }
+                    val nextX=(scrollX-dx).toInt().coerceIn(0,maxScrollX())
+                    val nextY=(scrollY-dy).toInt().coerceIn(0,maxScrollY())
                     if(nextX!=scrollX || nextY!=scrollY) scrollTo(nextX,nextY)
                     lastX=event.x;lastY=event.y;return true
                 }
@@ -97,9 +104,13 @@ class LineNumberEditText(context: Context): EditText(context) {
             android.view.MotionEvent.ACTION_UP->{
                 val dragged=readerDragging;readerDragging=false
                 if(dragged){
-                    velocity?.addMovement(event)
                     velocity?.computeCurrentVelocity(1000,maxFlingVelocity.toFloat())
-                    val vx=velocity?.xVelocity ?: 0f;val vy=velocity?.yVelocity ?: 0f
+                    var vx=velocity?.xVelocity ?: 0f;var vy=velocity?.yVelocity ?: 0f
+                    if(kotlin.math.hypot(vx,vy)<minFlingVelocity && lastMoveDt in 1L..400L && event.eventTime-lastMoveTime<=150L){
+                        val cap=maxFlingVelocity.toFloat()
+                        vx=((lastMoveDx*1000f)/lastMoveDt).coerceIn(-cap,cap)
+                        vy=((lastMoveDy*1000f)/lastMoveDt).coerceIn(-cap,cap)
+                    }
                     val maxX=maxScrollX();val maxY=maxScrollY()
                     if(kotlin.math.hypot(vx,vy)>=minFlingVelocity){
                         val fling=readerScroller ?: android.widget.OverScroller(context).also {readerScroller=it}
