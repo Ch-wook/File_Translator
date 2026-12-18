@@ -1,10 +1,25 @@
-# 문서 스튜디오 — 0.8.12 작업 인수인계
+# 문서 스튜디오 0.8.12-preview
 
-[다음 AI를 위한 인수인계 Markdown](docs/AI_HANDOFF_2026-12-18.md) · [개발 파일·전체 페이지·스크롤 수정 결과](docs/DEVELOPER_FILES_READER_RESULTS.md)
+기존 문서 편집·서명·로컬 변환 엔진을 유지하면서 **개발 파일(`.env`·JSON·YAML·TOML·코드/설정/로그) 열기·파일명 보존**, **다중 페이지 연속 보기 검증**, **한글/TXT 관성 스크롤·PDF/Markdown 읽기 처리**를 보완한 개발 서명 프리뷰입니다.
 
-0.8.12-preview의 개발 파일 열기·읽기 개선 코드와 전체 CI/두 ABI APK 생성은 완료됐습니다. Android73건·단위180건·JavaScript28건 통과. **새 Release 공개·공개 다운로드 검증·PR 최신 소스 동기화는 아직 하지 않았습니다.** TXT 프레임 지연·실기기 검증 등 남은 문제와 정확한 산출물 위치를 인수인계서에 기록했습니다. 아래 APK 링크는 이전 공개0.8.11입니다.
+[휴대폰용 ARM64 APK](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.12-preview/document-studio-0.8.12-preview-arm64-v8a.apk) · [전체 소스 ZIP](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.12-preview/document-studio-0.8.12-preview-source.zip) · [작업 보고서·실제 성능·남은 제한](docs/DEVELOPER_FILES_READER_RESULTS.md) · [Release·검증 ZIP·해시·패치·Git 이력](https://github.com/Ch-wook/File_Translator/releases/tag/v0.8.12-preview)
 
-# 이전 공개 버전: 문서 스튜디오 0.8.11-preview
+MD뿐 아니라 `.env`·JSON·YAML·TOML·XML·HTML·코드/설정/로그 파일을 실행하지 않고 원문으로 열어 보고 편집하며, `ACTION_CREATE_DOCUMENT` 저장 시 원래 확장자를 보존합니다(텍스트 2MiB 제한, 문법 강조/코드 실행 미구현). HWPX 20쪽·자연 배치 17쪽, DOCX 12쪽, PPTX 30슬라이드, XLSX 3시트/CV5000, PDF 100쪽의 전체 페이지 접근과 원본 보존을 실제 엔진에서 확인했습니다. 한글/TXT 읽기 관성 이동, PDF 좌표 갱신 완충·스크롤 중 미리보기, Markdown 본문 준비 뒤 읽던 위치 복원을 추가했습니다.
+
+Android 35 x86_64 에뮬레이터 **73건**, 단위 **180건**(core 133·Office 2·app 45), JavaScript **28건**, 실제 엔진 브라우저 시나리오·TypeScript·lint·독립 저장 파서 검사 통과(실패·오류·건너뜀 0). 별도 개발 파일/읽기 집중 3건은 73건과 중복 합산하지 않습니다.
+
+같은 에뮬레이터 순차 비교에서 TXT 읽기 관성 기능은 동작했지만 프레임 지연은 증가했습니다(중앙값 `51.824→68.738ms`, p95 `87.868→134.058ms`). PDF는 이 표본에서 중앙값 `53.095→52.508ms`, p95 `170.038→146.743ms`였으나 60fps나 일반적 속도 개선을 증명하지 않습니다. [원시 측정값·실패 이력·남은 제한](docs/DEVELOPER_FILES_READER_RESULTS.md)을 함께 확인하세요.
+
+휴대폰용 ARM64 APK는 약 430.3MB(`430,327,692 bytes`)이며 기존 서명키를 사용할 수 없어 **문서 스튜디오 0.8.12 프리뷰**(`kr.documentstudio.readerpreview`, versionCode 22)를 별도 설치합니다. 기존 0.8.11 앱·복구본·내 서명을 삭제하지 마세요. 외부 저장/백업한 파일로 옮길 수 있으며 비공개 데이터는 자동 이관하지 않습니다. Android 10+ 64비트, Office 기능은 Android 11+입니다.
+
+실제 ARM64 휴대폰·Samsung/Gboard·S펜·TalkBack·장시간/최대 RAM·운영 서명·스토어 검증은 미완료입니다. fresh npm 검사는 실행 의존성 0건이나 개발·빌드 도구 포함 **20건(낮음 3·보통 7·높음 8·치명 2)** 미해결 권고가 남아 있습니다. 상용 출시 완료 판정이 아니며, 과거 미푸시 0.8.0 원본 복구본이 아닙니다.
+
+[공개 다운로드·크기·SHA-256·기존 0.8.11 보존 확인서](docs/releases/0.8.12-preview-download-verification.json) — 10개 자산 확인 완료 · [인수인계 기록](docs/AI_HANDOFF_2026-12-18.md)
+
+<details>
+<summary>0.8.11 및 이전 구현·배포 기록</summary>
+
+# 문서 스튜디오 0.8.11-preview
 
 여러 쪽 문서의 연속 보기·페이지 이동·손가락 확대를 개선하고, 저장 복구와 서명 보관함을 보호한 개발 서명 프리뷰입니다. 기존 문서 편집·서명·로컬 변환 엔진을 유지합니다.
 
@@ -195,6 +210,8 @@ node scripts/tests/hangul-mobile.cjs
 [사용 안내](docs/USER_GUIDE.md) · [한글 엔진 출처](web/hangul/PROVENANCE.md) · [Office 엔진 출처](officeruntime/PROVENANCE.md) · [오픈소스 고지](docs/THIRD_PARTY.md)
 
 0.7.0 이하 문서와 테스트 수는 과거 기록입니다. 이번 버전의 실기기 검증 결과로 합산하지 않습니다.
+
+</details>
 
 </details>
 

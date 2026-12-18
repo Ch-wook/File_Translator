@@ -111,3 +111,11 @@ TXT의 손을 뗀 뒤 이동 기능은 확인했지만, 이 비교에서 프레�
 - 공통 개발 인증서 SHA-256: `e62b16b9509acb15c8a6b55e65312dbfde21c835cccb6c8a3d09c8df9c16a8f8`
 
 기존 0.8.11 Release와 `main`은 보존한다. 최종 소스 ZIP은 태그의 모든 추적 파일 바이트와 대조하며 APK 빌드 이후 앱 코드 변경이 없는지 별도 검사한다. 공개 전 10개 자산 업로드 readback 크기·해시, 공개 뒤 익명 다운로드의 크기·SHA-256·태그를 검증하며, 공개 다운로드 최종 결과는 별도 확인서와 Actions 로그에 기록한다.
+
+### 공개 배포 확인
+
+[휴대폰 ARM64 APK](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.12-preview/document-studio-0.8.12-preview-arm64-v8a.apk) · [전체 소스 ZIP](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.12-preview/document-studio-0.8.12-preview-source.zip) · [Release·검증 ZIP·해시·패치·Git 이력](https://github.com/Ch-wook/File_Translator/releases/tag/v0.8.12-preview) · [PR #1](https://github.com/Ch-wook/File_Translator/pull/1)
+
+[게시 검사 50317594271](https://github.com/Ch-wook/File_Translator/actions/runs/50317594271)가 통과했다. 태그는 `v0.8.12-preview`(`17178f474c1c3afc7b863a6b81c4d2771eb6f53d`, Release ID `488030168`), APK 빌드는 `b34d1ae60e6ad9d15b9dc54f543195997fc91858`이다. APK 재빌드·재서명 없이 10개 자산 모두 업로드 readback 및 익명 공개 다운로드의 크기·SHA-256이 일치했다. 소스 ZIP `8,817,197` bytes는 태그의 추적 파일 635개 전체와 바이트 대조했고, 변경 패치 역적용 검사와 Git bundle verify도 통과했다. 기존 `v0.8.11-preview` Release(ID `433847618`, 태그 `7aad16c0868575d68ffa40ff33258b7ef438aa5d`)의 10개 자산과 `main`을 보존했다. [실제 확인서](releases/0.8.12-preview-download-verification.json).
+
+게시 단계의 독립 픽셀 검사도 PPT 그림·도형 위치와 배경, DOCX 그림, XLSX 셀 배경색을 확인했다. 특정 기준 요소의 검사이며 모든 문서의 시각적 무손실 보장은 아니다. 태그 소스·배포용 보고서는 다운로드 확인 전 작성됐고, 이 절과 확인서는 공개 후 추가한 문서다. 앱 코드는 동일하다.
