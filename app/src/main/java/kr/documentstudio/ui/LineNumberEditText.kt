@@ -47,7 +47,7 @@ class LineNumberEditText(context: Context): EditText(context) {
             maxX=maxOf(maxX,kotlin.math.ceil(current.getLineRight(line).toDouble()).toInt()+compoundPaddingLeft+compoundPaddingRight-width)
         return maxX.coerceAtLeast(0)
     }
-    private val flingStep=object: Runnable {
+    private val flingStep: Runnable?=object: Runnable {
         override fun run() {
             val fling=readerScroller
             if(!documentReadOnly || fling==null || !fling.computeScrollOffset()) {
@@ -67,7 +67,7 @@ class LineNumberEditText(context: Context): EditText(context) {
     }
     fun stopReaderScroll(){
         flingActive=false
-        removeCallbacks(flingStep)
+        flingStep?.let {removeCallbacks(it)}
         readerScroller?.forceFinished(true)
     }
     override fun isSuggestionsEnabled(): Boolean = !documentReadOnly && super.isSuggestionsEnabled()
@@ -104,7 +104,7 @@ class LineNumberEditText(context: Context): EditText(context) {
                     if(kotlin.math.hypot(vx,vy)>=minFlingVelocity){
                         val fling=readerScroller ?: android.widget.OverScroller(context).also {readerScroller=it}
                         fling.fling(scrollX,scrollY,(-vx).toInt(),(-vy).toInt(),0,maxX,0,maxY)
-                        flingActive=true;removeCallbacks(flingStep);postOnAnimation(flingStep)
+                        flingActive=true;flingStep?.let {removeCallbacks(it);postOnAnimation(it)}
                     }
                 }
                 velocity?.recycle();velocity=null;parent?.requestDisallowInterceptTouchEvent(false)
@@ -139,17 +139,20 @@ class LineNumberEditText(context: Context): EditText(context) {
     private var cachedWidth=0;private var cachedLeftPad=0;private var cachedRightPad=0;private var cachedTopPad=0
     private var cachedTextSize=0f;private var cachedColor=0;private var cachedTypeface: android.graphics.Typeface?=null
     private var cachedShowLineNumbers=true;private var cachedWrapLines=true;private var cachedDark=false
-    private val chunkNodes=object: LinkedHashMap<Int,RenderNode>(16,0.75f,true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int,RenderNode>): Boolean {
-            if(size>MAX_CACHED_CHUNKS){eldest.value.discardDisplayList();return true}
-            return false
-        }
-    }
-    internal fun cachedChunkCount(): Int = chunkNodes.size
+    private var chunkNodes: LinkedHashMap<Int,RenderNode>?=null
+    private fun ensureChunkNodes(): LinkedHashMap<Int,RenderNode> =
+        chunkNodes ?: object: LinkedHashMap<Int,RenderNode>(16,0.75f,true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int,RenderNode>): Boolean {
+                if(size>MAX_CACHED_CHUNKS){eldest.value.discardDisplayList();return true}
+                return false
+            }
+        }.also {chunkNodes=it}
+    internal fun cachedChunkCount(): Int = chunkNodes?.size ?: 0
     private fun discardChunks() {
-        if(chunkNodes.isNotEmpty()){
-            for(node in chunkNodes.values) node.discardDisplayList()
-            chunkNodes.clear()
+        val map=chunkNodes
+        if(map!=null && map.isNotEmpty()){
+            for(node in map.values) node.discardDisplayList()
+            map.clear()
         }
         cachedLayout=null
     }
@@ -202,7 +205,8 @@ class LineNumberEditText(context: Context): EditText(context) {
         }
     }
     private fun getOrCreateChunk(chunkIndex: Int,current: Layout): RenderNode? {
-        val existing=chunkNodes[chunkIndex]
+        val map=ensureChunkNodes()
+        val existing=map[chunkIndex]
         if(existing!=null && existing.hasDisplayList()) return existing
         val startLine=chunkIndex*CHUNK_LINES
         if(startLine>=current.lineCount) return null
@@ -211,7 +215,7 @@ class LineNumberEditText(context: Context): EditText(context) {
         val bottom=current.getLineBottom(endLine)
         val chunkHeight=bottom-top
         if(chunkHeight<=0 || width<=0 || chunkHeight>MAX_LAYER_DIMENSION || width>MAX_LAYER_DIMENSION) return null
-        val node=existing ?: RenderNode("txt-chunk-$chunkIndex").also {chunkNodes[chunkIndex]=it}
+        val node=existing ?: RenderNode("txt-chunk-$chunkIndex").also {map[chunkIndex]=it}
         node.setPosition(0,0,width,chunkHeight)
         node.setUseCompositingLayer(true,null)
         val rc=node.beginRecording(width,chunkHeight)
