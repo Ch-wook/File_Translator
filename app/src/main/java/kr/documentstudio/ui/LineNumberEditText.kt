@@ -74,6 +74,7 @@ class LineNumberEditText(context: Context): EditText(context) {
         if(documentReadOnly&&fling?.computeScrollOffset()==true){scrollTo(fling.currX,fling.currY);postInvalidateOnAnimation()}
         else super.computeScroll()
     }
+    override fun onWindowFocusChanged(focused: Boolean){if(!focused)stopReaderScroll();super.onWindowFocusChanged(focused)}
     override fun onDetachedFromWindow(){stopReaderScroll();velocity?.recycle();velocity=null;super.onDetachedFromWindow()}
     var onSelectionUpdate: ((Int,Int)->Unit)?=null
     override fun onCreateInputConnection(info: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection? =
