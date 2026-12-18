@@ -44,7 +44,7 @@ data class TextContent(val text: String, val charset: String = "UTF-8", val bom:
             }
             val text = Charset.forName(encoding).newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes, skip, bytes.size - skip)).toString()
-            require(text.none {it<' ' && it!='\t' && it!='\r' && it!='\n' && it!='\u000c'}) { "지원하지 않는 바이너리 파일입니다." }
+            require(text.none {it<' ' && it!='\t' && it!='\r' && it!='\n' && it!='\u000c' && it!='\u001b' && it!='\b'}) { "지원하지 않는 바이너리 파일입니다." }
             return TextContent(text, encoding, skip > 0)
         }
     }

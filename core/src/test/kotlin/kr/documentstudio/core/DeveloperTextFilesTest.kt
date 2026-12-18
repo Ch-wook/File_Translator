@@ -25,6 +25,8 @@ class DeveloperTextFilesTest {
             val bytes=content.encode();val found=FormatDetector.inspect(input(bytes),".env","application/octet-stream",content.charset)
             assertEquals(content,found.text);assertArrayEquals(bytes,found.text!!.encode())
         }
+        val ansi="\u001b[31mERROR 한글\u001b[0m\b\n".toByteArray()
+        assertArrayEquals(ansi,FormatDetector.inspect(input(ansi),"build.log","text/plain").text!!.encode())
         assertEquals(".env.local",TextFiles.saveName(".env.local",Format.TXT))
         assertEquals("Dockerfile",TextFiles.saveName("Dockerfile",Format.TXT))
         assertEquals("README.markdown",TextFiles.saveName("README.markdown",Format.MD))
