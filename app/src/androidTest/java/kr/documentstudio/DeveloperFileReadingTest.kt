@@ -44,11 +44,29 @@ class DeveloperFileReadingTest {
         val expected=source+"ADDED=새 값\r\n"
         compose.runOnUiThread {assertFalse(editor.documentReadOnly);editor.text.append("ADDED=새 값\r\n")};compose.waitForIdle()
         assertEquals(expected,vm.state.value.session!!.edits.text)
-        val target=input(".env.local","");compose.runOnUiThread {vm.save(uri(target))};ready()
+        val target=input(".env.local","")
+        val instrumentation=InstrumentationRegistry.getInstrumentation()
+        var request: android.content.Intent?=null
+        val monitor=object: android.app.Instrumentation.ActivityMonitor(){
+            override fun onStartActivity(intent: android.content.Intent): android.app.Instrumentation.ActivityResult? {
+                if(intent.action!=android.content.Intent.ACTION_CREATE_DOCUMENT)return null
+                request=android.content.Intent(intent)
+                return android.app.Instrumentation.ActivityResult(android.app.Activity.RESULT_OK,android.content.Intent().setData(uri(target)))
+            }
+        }
+        instrumentation.addMonitor(monitor)
+        try{
+            compose.onNodeWithContentDescription("문서 메뉴").performClick()
+            compose.onNodeWithText("다른 이름으로 저장").performClick()
+            compose.waitUntil(30000){!vm.state.value.busy && vm.state.value.session?.uri==uri(target).toString()}
+            assertEquals("application/octet-stream",request?.type)
+            assertEquals(".env",request?.getStringExtra(android.content.Intent.EXTRA_TITLE))
+        }finally{instrumentation.removeMonitor(monitor)}
+        ready()
         assertEquals(expected,target.readText());assertEquals(hash,DocumentRepository.digest(original))
         val reopened=runBlocking {vm.repository.open(uri(target))}
         assertEquals(".env.local",reopened.name);assertEquals(Format.TXT,reopened.format);assertEquals(expected,reopened.edits.text)
-        evidence("developer-env",JSONObject().put("readonlyFirst",true).put("preservedCrLfAndKorean",true).put("sourceUnchanged",true).put("savedAndReopened",true).put("originalFilenamePreserved",true))
+        evidence("developer-env",JSONObject().put("readonlyFirst",true).put("preservedCrLfAndKorean",true).put("sourceUnchanged",true).put("savedAndReopened",true).put("originalFilenamePreserved",true).put("createDocumentContractPreservesExtension",true))
     }
     @Test fun readonlyTextFlingContinuesAfterFingerReleaseWithoutMutation(){
         val original=input("trace.log",(1..8000).joinToString("\n"){"줄 $it 한글 문서 보기 ABC"})

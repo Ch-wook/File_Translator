@@ -109,11 +109,16 @@ evidence=root/'artifacts/native-android/native-document-open'
 for item in ('metadata-free-hwp.json','metadata-free-hwpx.json','distribution-read-only.json'):
     proof=json.loads((evidence/item).read_text())
     assert all(v is True or k=='originalSha256' for k,v in proof.items()),proof
+flow=json.loads((root/'artifacts/viewer/hwpx-flow-results.json').read_text())
+assert flow['pages']>5 and flow['lastPageReached'] and flow['distinctFirstLast'] and flow['documentWrites']==0 and not flow['errors'] and not flow['external'],flow
 viewer=json.loads((root/'artifacts/viewer/hwpx-20-results.json').read_text())
 assert viewer['pages']==20 and viewer['uniqueRenderedPages']==20 and viewer['uniqueVisibleCanvasPages']==20 and viewer['documentWrites']==0
-assert all(viewer[k] for k in ('continuousScroll','directLastPage','actualChromiumTouchPinch','actualChromiumSingleTouchScroll','readingDoubleTapZoom','reopenedLastPage','panAfterZoom','modeSwitchPagePreserved','phoneLandscapeViewport','fitPage','retry','originalUnchanged')),viewer
+assert all(viewer[k] for k in ('continuousScroll','directLastPage','actualChromiumTouchPinch','actualChromiumSingleTouchScroll','inertialScrollAfterRelease','pageJumpCancelsFling','readingDoubleTapZoom','reopenedLastPage','panAfterZoom','modeSwitchPagePreserved','phoneLandscapeViewport','fitPage','retry','originalUnchanged')),viewer
 pdf_viewer=json.loads((root/'artifacts/native-android/native-reading-ux/pdf-100-page-navigation.json').read_text())
-assert pdf_viewer['pages']==100 and all(pdf_viewer[k] for k in ('mixedSizesAndRotation','actualTwoPointerZoom','doubleTapZoom','page100ReachedAndRestored','sourceHashUnchanged','visibleInkRendered','hiddenInkNotDisclosed')),pdf_viewer
+assert pdf_viewer['pages']==100 and all(pdf_viewer[k] for k in ('mixedSizesAndRotation','actualOneFingerScroll','actualTwoPointerZoom','doubleTapZoom','page100ReachedAndRestored','sourceHashUnchanged','visibleInkRendered','hiddenInkNotDisclosed')),pdf_viewer
+for filename,keys in {'developer-env':['readonlyFirst','preservedCrLfAndKorean','sourceUnchanged','savedAndReopened','originalFilenamePreserved','createDocumentContractPreservesExtension'],'text-kinetic-scroll':['actualAndroidTouch','afterReleaseMotion','sourceUnchanged'],'markdown-reopen-position':['realBodyLoaded','restoredAfterParse','sourceUnchanged']}.items():
+    proof=json.loads((root/'artifacts/native-android/native-reading-ux'/(filename+'.json')).read_text())
+    assert all(proof[k] is True for k in keys),proof
 markdown_reader=json.loads((root/'artifacts/native-android/native-reading-ux/markdown-reader-tools.json').read_text())
 assert all(markdown_reader[k] for k in ('nativeTopBottomNavigation','bundledFontSupplied','fontChangesViewportPixels','displayZoomAppliedWithoutReplacingWebView','scriptsAndNetworkDisabled','sourceUnchanged')),markdown_reader
 for filename in ('viewer-20.hwpx','viewer-12.docx','viewer-30.pptx','viewer-large.xlsx'):

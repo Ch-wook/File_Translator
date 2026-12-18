@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kr.documentstudio.*
 import kr.documentstudio.core.Format
+import kr.documentstudio.core.TextFiles
 import java.text.DateFormat
 import java.util.Date
 
@@ -37,11 +38,11 @@ fun WorkspaceHome(state: UiState,vm: EditorViewModel,new: ()->Unit,open: ()->Uni
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns=if(maxWidth>=700.dp && fontScale<1.4f) 4 else if(maxWidth>=420.dp && fontScale<1.3f) 3 else 2
         val dates=remember {DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT)}
-        val rows=remember(state.recents,favorites,query,filter,hidden,sort) {state.recents.filter {r -> (if(hidden)r.hidden else !r.hidden) && (!favorites || r.favorite) && r.name.contains(query,true) && (filter==null || Format.entries.firstOrNull {it.extension.equals(r.name.substringAfterLast('.'),true)}?.let {WorkspaceFamily.of(it).name==filter}==true)}.let {list->when(sort){"이름"->list.sortedBy {it.name.lowercase()};"형식"->list.sortedWith(compareBy({it.name.substringAfterLast('.').lowercase()},{it.name.lowercase()}));else->list.sortedByDescending {it.modified}}}}
+        val rows=remember(state.recents,favorites,query,filter,hidden,sort) {state.recents.filter {r -> (if(hidden)r.hidden else !r.hidden) && (!favorites || r.favorite) && r.name.contains(query,true) && (filter==null || (Format.entries.firstOrNull {it.extension.equals(r.name.substringAfterLast('.'),true)} ?: r.name.takeIf {TextFiles.accepts(it,null)}?.let {if(TextFiles.isMarkdown(it,null))Format.MD else Format.TXT})?.let {WorkspaceFamily.of(it).name==filter}==true)}.let {list->when(sort){"이름"->list.sortedBy {it.name.lowercase()};"형식"->list.sortedWith(compareBy({it.name.substringAfterLast('.').lowercase()},{it.name.lowercase()}));else->list.sortedByDescending {it.modified}}}}
         LazyColumn(Modifier.fillMaxSize().widthIn(max=1200.dp).align(Alignment.TopCenter),contentPadding=PaddingValues(horizontal=20.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
             item {
                 Text("무엇을 만들까요?",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
-                Text("파일에 맞는 편집 도구로 바로 시작하세요.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(top=6.dp))
+                Text("문서·Markdown·ENV·코드 파일을 열고, 필요한 때 편집하세요.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(top=6.dp))
             }
             if(help)item {ElevatedCard {Column(Modifier.padding(14.dp)) {
                 Text("파일 열기 → 읽기 → 편집 → 저장",fontWeight=FontWeight.SemiBold)

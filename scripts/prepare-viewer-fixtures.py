@@ -32,6 +32,27 @@ with ZipFile(source) as z:
         for info in z.infolist():
             target.writestr(info,generated.encode() if info.filename=='Contents/section0.xml' else z.read(info.filename))
 
+# Natural pagination: one section definition, no explicit page breaks or stale
+# line caches. Repeating the seed secPr would create artificial extra pages.
+with ZipFile(out/'viewer-20.hwpx') as z:
+    xml=z.read('Contents/section0.xml').decode()
+    candidates=[m for m in re.finditer(r'<hp:p\b[^>]*>.*?</hp:p>',xml,re.S) if 'VIEWER_HWPX_PAGE_' in m.group(0) and '<hp:tbl' not in m.group(0)]
+    seed=candidates[0].group(0);paragraphs=[]
+    for i in range(120):
+        p=seed.replace('VIEWER_HWPX_PAGE_01',f'FLOW_PARAGRAPH_{i+1:03d} '+('한글 자연 줄바꿈과 페이지 나눔 검사 ABC 123 ' * 12))
+        p=re.sub(r'\bpageBreak="[^"]*"','pageBreak="0"',p,count=1)
+        p=re.sub(r'\bparaPrIDRef="[^"]*"','paraPrIDRef="0"',p,count=1)
+        p=re.sub(r'\bcharPrIDRef="[^"]*"','charPrIDRef="0"',p)
+        p=re.sub(r'\bid="[^"]*"',f'id="{1000+i}"',p,count=1)
+        if i:
+            p=re.sub(r'<hp:secPr\b.*?</hp:secPr>','',p,flags=re.S)
+            p=re.sub(r'<hp:ctrl>\s*<hp:colPr\b.*?</hp:ctrl>','',p,flags=re.S)
+        paragraphs.append(p)
+    body=xml[:candidates[0].start()]+''.join(paragraphs)+xml[candidates[-1].end():]
+    assert body.count('<hp:secPr ')==1 and 'pageBreak="1"' not in ''.join(paragraphs)
+    with ZipFile(out/'viewer-flow.hwpx','w') as target:
+        for info in z.infolist():target.writestr(info,body.encode() if info.filename=='Contents/section0.xml' else z.read(info.filename))
+
 doc=Document()
 for i in range(12):
     if i:doc.add_page_break()

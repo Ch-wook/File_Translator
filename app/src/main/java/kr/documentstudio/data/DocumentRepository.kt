@@ -281,7 +281,7 @@ class DocumentRepository(private val context: Context) {
             else -> s.pack!!.write(stage,s.edits)
         }
         val expected = digest(stage)
-        val receipt=providerWrites.publish(s.id,stage,destination,if(replacing)s.sourceHash else null,s.name,s.format.mime,backup)
+        val receipt=providerWrites.publish(s.id,stage,destination,if(replacing)s.sourceHash else null,s.name,if(s.textContent!=null)"application/octet-stream" else s.format.mime,backup)
         // Keep the imported baseline and edit commands so Undo also works across a save.
         val newBase=if(s.format==Format.PDF) File(dir,"${UUID.randomUUID()}.bin").also {atomicCopy(stage,it);PdfEngine.cleanOwned(it)} else s.base
         val result = s.copy(name=displayName(destination),uri=destination.toString(),sourceHash=expected,saved=s.edits,

@@ -113,6 +113,15 @@ fun StudioApp(vm: EditorViewModel) {
         runCatching { context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
         vm.save(uri,target)
     } } }
+    // Android's file provider may append .txt for text/plain. The generic MIME
+    // preserves an explicit developer/Markdown filename, including dotfiles.
+    val textSave=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {uri ->
+        val target=pendingSaveId;pendingSaveId=null
+        if(uri!=null && target!=null){
+            runCatching {context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)}
+            vm.save(uri,target)
+        }
+    }
     val pdf=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) {uri -> if(uri!=null) pendingPdfId?.let {vm.exportPdf(uri,it)};pendingPdfId=null}
     val backup=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {uri -> if(uri!=null) pendingBackupId?.let {vm.backup(uri,it)};pendingBackupId=null}
     val encryptedBackup=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {uri->vm.finishEncryptedBackup(uri)}
@@ -135,14 +144,18 @@ fun StudioApp(vm: EditorViewModel) {
             }
         }
     }
-    val saveAs: ()->Unit = { state.session?.let { s -> pendingSaveId=s.id;saveLaunchers.getValue(s.format).launch(TextFiles.saveName(s.name,s.format)) } }
+    val saveAs: ()->Unit = { state.session?.let { s ->
+        pendingSaveId=s.id
+        if(s.textContent!=null)textSave.launch(TextFiles.saveName(s.name,s.format))
+        else saveLaunchers.getValue(s.format).launch(TextFiles.saveName(s.name,s.format))
+    } }
     val save: ()->Unit = { state.session?.let { s -> if(s.uri==null || s.pdf?.archival==true) saveAs() else vm.save(Uri.parse(s.uri),s.id) } }
     LaunchedEffect(state.saveRequest,state.busy) {
         val id=state.saveRequest
         if(id!=null && !state.busy) {
             val target=state.tabs.firstOrNull {it.id==id}
             vm.consumeSaveRequest(id)
-            if(target!=null) {pendingSaveId=id;saveLaunchers.getValue(target.format).launch(target.name)}
+            if(target!=null) {pendingSaveId=id;if(target.textContent!=null)textSave.launch(target.name) else saveLaunchers.getValue(target.format).launch(target.name)}
         }
     }
     val selectTab: (String)->Unit = {id ->
@@ -254,7 +267,7 @@ fun StudioApp(vm: EditorViewModel) {
             SnackbarHost(snackbar,Modifier.align(Alignment.TopCenter).padding(horizontal=8.dp,vertical=6.dp))
             }
         }
-        if(info && state.session!=null) AlertDialog(onDismissRequest={info=false},title={Text("파일 정보")},text={val s=state.session!!;Text(s.name+"\n"+s.format.extension.uppercase()+" · "+s.base.length()/1024+" KiB\n"+if(s.dirty)"원본에 저장되지 않은 변경이 있습니다." else "원본 파일에 저장됨")},confirmButton={TextButton({info=false}){Text("닫기")}})
+        if(info && state.session!=null) AlertDialog(onDismissRequest={info=false},title={Text("파일 정보")},text={val s=state.session!!;Text(s.name+"\n"+(if(s.textContent!=null) s.name.substringAfterLast('.',"텍스트 원문").uppercase()+" · 텍스트 보기" else s.format.extension.uppercase())+" · "+s.base.length()/1024+" KiB\n"+if(s.dirty)"원본에 저장되지 않은 변경이 있습니다." else "원본 파일에 저장됨")},confirmButton={TextButton({info=false}){Text("닫기")}})
         if(newDialog) NewDocumentDialog(state.busy,{newDialog=false;vm.create(it,visual=true)}) {newDialog=false}
         if(state.lockedBackupUri!=null) key(state.lockedBackupUri) {BackupPasswordDialog(false,state.busy,state.message,vm::unlockBackup,vm::cancelBackupUnlock)}
         encryptedDialogId?.let {id->BackupPasswordDialog(true,state.busy,onConfirm={password->

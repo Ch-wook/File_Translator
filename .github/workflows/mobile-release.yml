@@ -77,6 +77,7 @@ jobs:
       - name: Real browser editing and independent saved-file parsers
         run: |
           npm ci --prefix scripts/tests
+          (cd scripts/tests && npx playwright install chromium)
           node --test --test-reporter=tap scripts/tests/*.test.cjs 2>&1 | tee artifacts/ci/javascript.log
           node scripts/tests/mobile-ui-layout.cjs 2>&1 | tee artifacts/ci/mobile-ui-layout.log
           (cd scripts/tests && npx playwright install chromium && npm run test:hangul) 2>&1 | tee artifacts/ci/hangul-browser.log
@@ -85,6 +86,7 @@ jobs:
           python3 scripts/verify-hangul-close-race.py 2>&1 | tee artifacts/ci/close-race-regression.log
           node scripts/tests/hangul-mobile.cjs 2>&1 | tee artifacts/ci/hangul-mobile.log
           node scripts/tests/viewer-pages.cjs 2>&1 | tee artifacts/ci/viewer-pages.log
+          node scripts/tests/viewer-flow.cjs 2>&1 | tee artifacts/ci/viewer-flow.log
           node scripts/tests/signature-conversion.cjs 2>&1 | tee artifacts/ci/signature-conversion.log
           python3 scripts/verify-signature-conversion.py
           ./gradlew :core:verifyVisualRoundTrip :core:verifyMobileRoundTrip --configure-on-demand --max-workers=2 --console=plain 2>&1 | tee artifacts/ci/roundtrip.log
