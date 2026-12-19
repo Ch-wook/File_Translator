@@ -1,3 +1,24 @@
+# 문서 스튜디오 0.8.15-preview
+
+기존 7개 형식 문서 편집·개발 파일 열기·서명·로컬 변환·부드러운 GPU 확대·안전 저장/복구 엔진을 유지하면서 **애플 아이폰(iOS Pages·Notes·iWork) 스타일로 전체 편집 도구 레이아웃을 전면 최적화**한 개발 서명 프리뷰입니다.
+
+[휴대폰용 ARM64 APK](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.15-preview/document-studio-0.8.15-preview-arm64-v8a.apk) · [전체 소스 ZIP](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.15-preview/document-studio-0.8.15-preview-source.zip) · [애플 iPhone 스타일 편집 레이아웃 개편 보고서](docs/IOS_EDITOR_LAYOUT_RESULTS.md) · [Release·검증 ZIP·해시·패치·Git 이력](https://github.com/Ch-wook/File_Translator/releases/tag/v0.8.15-preview)
+
+네이티브 Compose(TXT·Markdown·PDF), 한글(HWP·HWPX), Office(Word·Excel·PowerPoint) 전체 편집 인스펙터를 Apple iOS 그룹 표면 계층(`#F2F2F7` / 다크 `#0E1014`·`#1C1C1E`), 그룹 카드(Inset Grouped Cards), 세그먼트 토글 바, 6열 2줄 글꼴 크기 그리드(`[8..32]`), 원형 색상 팔레트, 균일 액션 타일 그리드, iPhone Safari/Pages 스타일 단일 행 검색 바, 상단 그랩바 및 원형 닫기 버튼으로 통일했습니다.
+
+Android 35 x86_64 에뮬레이터 **73건**, 단위 **182건**(core 133·Office 2·app 47), JavaScript **29건**, 실제 엔진 브라우저 시나리오·TypeScript·lint·독립 저장 파서·기존 `0.8.14-preview` 공존 설치 검사 통과(실패·오류·건너뜀 0).
+
+같은 에뮬레이터 순차 비교에서 PDF 스크롤 중앙값 `35.79→38.71ms`·p95 `73.16→83.50ms`, TXT 이동 거리 `5,532→7,777px`(중앙값 `33.54→85.19ms`, 소프트웨어 GPU 관성 구간 포함)를 기록했으며 실제 기기 60fps를 증명하지 않습니다. [세부 측정값·개선 내역·남은 제한](docs/IOS_EDITOR_LAYOUT_RESULTS.md)을 함께 확인하세요.
+
+휴대폰용 ARM64 APK는 약 430.5MB(`430,531,508 bytes`)이며 기존 서명키를 사용할 수 없어 **문서 스튜디오 0.8.15 프리뷰**(`kr.documentstudio.ioseditpreview`, versionCode 25)를 별도 설치합니다. 기존 0.8.14 앱·복구본·내 서명을 삭제하지 마세요. 외부 저장/백업한 파일로 옮길 수 있으며 비공개 데이터는 자동 이관하지 않습니다. Android 10+ 64비트, Office 기능은 Android 11+입니다.
+
+실제 ARM64 휴대폰·Samsung/Gboard·S펜·TalkBack·장시간/최대 RAM·운영 서명·스토어 검증은 미완료입니다. fresh npm 검사는 실행 의존성 0건이나 개발·빌드 도구 포함 **20건(낮음 3·보통 7·높음 8·치명 2)** 미해결 권고가 남아 있습니다. 상용 출시 완료 판정이 아니며, 과거 미푸시 0.8.0 원본 복구본이 아닙니다.
+
+[공개 다운로드·크기·SHA-256·기존 0.8.14 보존 확인서](docs/releases/0.8.15-preview-download-verification.json) — 10개 자산 확인 완료.
+
+<details>
+<summary>0.8.14 및 이전 구현·배포 기록</summary>
+
 # 문서 스튜디오 0.8.14-preview
 
 기존 7개 형식 문서 편집·개발 파일 열기·서명·로컬 변환·안전 저장/복구 엔진을 유지하면서 **PDF/한글 GPU 기반 부드러운 확대/축소**, **홈·상단 바·오버플로우 메뉴 사용자 친화적 개편**, **TXT/Markdown 원탭 빠른 편집 바 및 웹 크롬 다크 모드 일관화**를 적용한 개발 서명 프리뷰입니다.
