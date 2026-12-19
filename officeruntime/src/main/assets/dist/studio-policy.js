@@ -33,10 +33,13 @@
     #studio-office-header{width:100%;color:var(--studio-ink,#1c1c1e);background:rgba(255,255,255,.95)}
     #studio-office-header > button:not([hidden]){min-width:48px;min-height:48px;align-self:stretch;flex-shrink:0}
     #studio-office-header > .studio-office-action{border:0;background:transparent;color:inherit;font:inherit;padding:0 10px;border-radius:10px}
-    #studio-office-edit{font-size:12px!important;font-weight:600!important;color:var(--studio-accent,#007aff)!important;background:rgba(0,122,255,.12)!important;border-radius:17px!important;min-height:34px!important;height:34px;align-self:center!important;padding:0 12px!important;margin:0 4px!important}
+    #studio-office-edit{font-size:13px!important;font-weight:600!important;color:var(--studio-accent,#007aff)!important;padding:0 12px!important}
     #studio-office-bottom{display:flex;flex-direction:column;flex:none;z-index:30;min-height:0;background:transparent;padding-bottom:env(safe-area-inset-bottom)}
     #studio-office-actions{padding:2px 0 8px}
     #studio-office-actions .studio-ui-fields{padding:2px 0}
+    #studio-office-actions .studio-office-find-row{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;width:100%}
+    #studio-office-actions .studio-office-find-row input{flex:1;min-width:110px}
+    #studio-office-actions .studio-office-find-row button{flex:none;white-space:nowrap}
     #studio-office-actions .studio-office-action{min-height:40px;min-width:44px;padding:6px 10px;margin:0;border:0;border-radius:10px;background:var(--studio-sheet-bg,#f2f2f7);color:var(--studio-ink,#1c1c1e);font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;touch-action:manipulation}
     #studio-office-actions .studio-office-action:disabled{opacity:.35}
     #studio-office-actions .studio-office-action[aria-pressed=true]{background:rgba(0,122,255,.15);color:var(--studio-accent,#007aff);font-weight:600}
@@ -52,7 +55,7 @@
     @media(prefers-color-scheme:dark){
       #studio-office-tools{--studio-accent:#0a84ff;--studio-line:#38383a;--studio-ink:#f2f2f7;--studio-muted:#98989d;--studio-paper:#2c2c2e;--studio-sheet-bg:#1c1c1e;--studio-track:#3a3a3c;--studio-pill:#5a5a5e}
       #studio-office-header,#studio-office-pages{background:rgba(28,28,30,.95);color:#f2f2f7}
-      #studio-office-edit{background:rgba(10,132,255,.22)!important;color:#64b5ff!important}
+      #studio-office-edit{color:#64b5ff!important}
       #studio-office-actions .studio-office-action{background:#1c1c1e;color:#f2f2f7}
       #studio-office-actions .studio-office-action[aria-pressed=true]{background:rgba(10,132,255,.24);color:#64b5ff}
     }
@@ -617,16 +620,16 @@
       update();refreshLayout();return;
     }
     if(activeTab==='찾기'){
-      const searchCard=card('문서 검색'),r=row(searchCard),q=document.createElement('input');q.type='search';q.id='studio-office-search-query';q.setAttribute('aria-label','찾을 내용');q.placeholder='찾을 내용';r.append(q);
+      const searchCard=card(),r=row(searchCard),q=document.createElement('input');r.className='studio-ui-fields studio-office-find-row';q.type='search';q.id='studio-office-search-query';q.setAttribute('aria-label','찾을 내용');q.placeholder='찾을 내용';r.append(q);
       const find=backwards=>{if(q.value&&searchService()){releaseViewportPin();searchService().search(q.value,backwards);}};
-      const nav=segment(searchCard);button('이전 결과',()=>find(true),nav);button('다음 결과',()=>find(false),nav);
+      button('이전 결과',()=>find(true),r);button('다음 결과',()=>find(false),r);
       q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find(false);}};
       update();refreshLayout();return;
     }else if(activeTab==='글자'||activeTab==='서식'){
       const fontCard=card('글꼴 · 크기');
       const font=button((state('CharFontName')||'문서 글꼴')+' ▾',()=>{fontList=true;render();},fontCard);font.className='studio-office-action studio-ios-disclosure';font.dataset.currentFont='true';font.setAttribute('aria-label','글꼴 선택');font.setAttribute('aria-description','현재 글꼴: '+(state('CharFontName')||'혼합 글꼴'));
       numeric('크기(pt)',state('FontHeight')!==undefined&&Number(state('FontHeight'))<=0?'':Number(state('FontHeight'))||12,v=>uno('FontHeight',{'FontHeight.Height':{type:'float',value:v}}),{step:.5},fontCard);
-      const sizes=scroll(fontCard);for(const size of [8,9,10,11,12,14,16,18,20,24,28,32])button(String(size),()=>{actions.querySelector('[aria-label="크기(pt)"]')?.studioSet?.(size);uno('FontHeight',{'FontHeight.Height':{type:'float',value:size}});},sizes);
+      const sizes=document.createElement('div');sizes.className='studio-ios-sizes';fontCard.append(sizes);for(const size of [8,9,10,11,12,14,16,18,20,24,28,32])button(String(size),()=>{actions.querySelector('[aria-label="크기(pt)"]')?.studioSet?.(size);uno('FontHeight',{'FontHeight.Height':{type:'float',value:size}});},sizes);
       const styleCard=card('스타일');
       const primaryStyle=segment(styleCard);for(const [label,name]of [['굵게','Bold'],['기울임','Italic'],['밑줄','Underline'],['취소선','Strikeout']])add(command(label,name),primaryStyle);
       const scriptStyle=segment(styleCard);for(const [label,name]of [['위 첨자','SuperScript'],['아래 첨자','SubScript']])add(command(label,name),scriptStyle);

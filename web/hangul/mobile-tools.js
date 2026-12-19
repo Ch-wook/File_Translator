@@ -74,7 +74,7 @@ export function createMobileTools({groups,tools,panel,getEditor,isEditable,messa
    number('fontSize','크기(pt)',(state.char?.fontSize||1000)/100,1,4096,.5,(m,v)=>m.char({fontSize:Math.round(v*100)},target),stepper);
    button('글자 크기 −',()=>execute(m=>m.char({fontSize:Math.max(100,(m.state().char.fontSize||1000)-100)},target)),stepper);
    button('글자 크기 ＋',()=>execute(m=>m.char({fontSize:Math.min(409600,(m.state().char.fontSize||1000)+100)},target)),stepper);
-   const sizeStrip=scrollStrip(fontCard);
+   const sizeStrip=document.createElement('div');sizeStrip.className='studio-ios-sizes';fontCard.append(sizeStrip);
    for(const size of [8,9,10,11,12,14,16,18,20,24,28,32])button(String(size),()=>execute(m=>m.char({fontSize:size*100},target)),sizeStrip);
    const styleCard=card('글자 스타일');
    const styleSeg=segment(styleCard);

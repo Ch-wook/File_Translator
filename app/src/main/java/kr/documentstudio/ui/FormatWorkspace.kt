@@ -150,7 +150,7 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
                         IosDisclosureRow("기본 보기 글꼴",enabled=!busy) {displayFont="고정폭";preferences.edit().putString("font",displayFont).apply();fontList=false;if(s.format!=Format.MD||!preview)textController.restore()}
                     }
                 } else {
-                    IosInspectorCard("보기 글꼴 · 크기") {
+                    IosInspectorCard("보기 글꼴 및 크기") {
                         IosDisclosureRow("글꼴 · $displayFont",enabled=!busy) {fontList=true}
                         var sizeText by remember(displaySize) {mutableStateOf(displaySize.toInt().toString())}
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {

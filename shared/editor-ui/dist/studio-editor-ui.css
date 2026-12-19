@@ -27,6 +27,9 @@
 .studio-ios-scroll::-webkit-scrollbar{display:none}
 .studio-ios-scroll button{flex:none!important;min-width:44px!important;min-height:36px!important;height:36px;padding:0 12px!important;margin:0!important;border-radius:18px!important;background:var(--studio-sheet-bg)!important;color:var(--studio-ink)!important;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important}
 .studio-ios-scroll button[aria-pressed=true]{background:var(--studio-accent)!important;color:#fff!important}
+.studio-ios-sizes{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:100%}
+.studio-ios-sizes button{min-width:0!important;min-height:36px!important;height:36px;padding:0 2px!important;margin:0!important;border-radius:10px!important;background:var(--studio-sheet-bg)!important;color:var(--studio-ink)!important;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
+.studio-ios-sizes button[aria-pressed=true]{background:var(--studio-accent)!important;color:#fff!important}
 .studio-ios-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;width:100%}
 .studio-ios-grid button{min-height:42px!important;margin:0!important;padding:6px 8px!important;border-radius:10px!important;background:var(--studio-sheet-bg)!important;color:var(--studio-ink)!important;font:500 12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;white-space:normal!important;line-height:1.25;text-align:center}
 .studio-ios-grid button[aria-pressed=true]{background:rgba(0,122,255,.15)!important;color:var(--studio-accent)!important;font-weight:600!important}
