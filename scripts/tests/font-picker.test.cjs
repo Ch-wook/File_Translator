@@ -33,3 +33,27 @@ test('clearing numeric settings cannot apply zero or erase unrelated document fo
   input.value='18';input.dispatchEvent(new s.w.Event('input'));assert.equal(input.studioCommit(),1);assert.deepEqual(values,[18]);
  }finally{s.d.window.close();}
 });
+
+test('popup menu renders section headings and dividers without turning headings into menu items',()=>{
+ const d=new JSDOM('<body><button id="menu">메뉴</button></body>',{url:'https://editor.local',runScripts:'outside-only'}),w=d.window;
+ try{
+  w.eval(fs.readFileSync(path.join(__dirname,'../../shared/editor-ui/dist/studio-editor-ui.js'),'utf8'));
+  const trigger=w.document.getElementById('menu');
+  let clicked=0;
+  w.StudioEditorUI.popup(trigger,()=>[
+   {heading:'보기 · 탐색'},
+   {label:'첫 페이지',action:()=>{clicked++;}},
+   {separator:true},
+   {label:'숨김 항목',hidden:true}
+  ]);
+  trigger.click();
+  const popup=w.document.querySelector('.studio-ui-popup');
+  assert.ok(popup);
+  assert.equal(popup.querySelector('.studio-ui-popup-heading')?.textContent,'보기 · 탐색');
+  assert.equal(popup.querySelectorAll('[role=menuitem]').length,1);
+  assert.equal(popup.querySelectorAll('hr').length,1);
+  popup.querySelector('[role=menuitem]').click();
+  assert.equal(clicked,1);
+  assert.equal(w.document.querySelector('.studio-ui-popup'),null);
+ }finally{w.close();}
+});

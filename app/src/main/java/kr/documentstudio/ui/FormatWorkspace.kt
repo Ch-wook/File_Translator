@@ -99,11 +99,18 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
                 else->NativeTextEditor(s.edits.text,displaySize,busy,wrap,vm::focus,vm::text,s.format==Format.MD,readOnly=!editing,controller=textController,showToolbar=false,fontFamily=displayFont,showLineNumbers=lineNumbers,viewportKey=s.id,dark=dark)
             }
         }
-        if(s.format==Format.PDF && !editing) Row(Modifier.fillMaxWidth().heightIn(min=48.dp).background(MaterialTheme.colorScheme.surface),verticalAlignment=Alignment.CenterVertically) {
-            IconButton({navigate(page-1)},enabled=!busy && page>0){Icon(Icons.AutoMirrored.Filled.NavigateBefore,"이전 페이지")}
-            TextButton({panel="보기 설정"},enabled=!busy,modifier=Modifier.weight(1f)){Text("${page+1} / ${s.pdf!!.pages}")}
-            TextButton({panel="보기 설정"},enabled=!busy){Text("${(readingZoom*100).roundToInt()}%")}
-            IconButton({navigate(page+1)},enabled=!busy && page<s.pdf!!.pages-1){Icon(Icons.AutoMirrored.Filled.NavigateNext,"다음 페이지")}
+        if(s.format==Format.PDF && !editing) Surface(tonalElevation=1.dp) {
+            Column {
+                HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))
+                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically) {
+                    IconButton({navigate(page-1)},enabled=!busy && page>0){Icon(Icons.AutoMirrored.Filled.NavigateBefore,"이전 페이지")}
+                    TextButton({panel="보기 설정"},enabled=!busy,modifier=Modifier.weight(1f)){Text("${page+1} / ${s.pdf!!.pages}")}
+                    IconButton({pdfController.setZoom(pdfController.zoom-.25f)},enabled=!busy && readingZoom>.5f){Icon(Icons.Default.Remove,"빠른 축소")}
+                    TextButton({panel="보기 설정"},enabled=!busy,contentPadding=PaddingValues(horizontal=6.dp)){Text("${(readingZoom*100).roundToInt()}%")}
+                    IconButton({pdfController.setZoom(pdfController.zoom+.25f)},enabled=!busy && readingZoom<4f){Icon(Icons.Default.Add,"빠른 확대")}
+                    IconButton({navigate(page+1)},enabled=!busy && page<s.pdf!!.pages-1){Icon(Icons.AutoMirrored.Filled.NavigateNext,"다음 페이지")}
+                }
+            }
         }
         if(panel!=null) MobileEditorSheet(if(fontList)"보기 글꼴" else if(s.format==Format.TXT && panel=="글자")"보기 설정" else panel!!,sheetLimit,{panel=null;fontList=false;if(editing&&s.format!=Format.PDF)textController.focus()}) {
           when(panel) {
@@ -188,6 +195,11 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
                         Tool("이동"){pageInput.toIntOrNull()?.takeIf {it in 1..s.pdf!!.pages}?.let {navigate(it-1);panel=null}}
                     }
                     Row(verticalAlignment=Alignment.CenterVertically) {Tool("축소"){pdfController.setZoom(pdfController.zoom-.25f)};Text("${(pdfController.zoom*100).toInt()}%");Tool("확대"){pdfController.setZoom(pdfController.zoom+.25f)};Tool("너비 맞춤"){pdfController.setZoom(1f)};Tool("전체 페이지 맞춤"){panel=null;viewerScope.launch {withFrameNanos{};withFrameNanos{};pdfController.fitPage()}}}
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                        listOf(0.75f to "75%",1f to "100%",1.5f to "150%",2f to "200%",3f to "300%").forEach {(value,label)->
+                            Tool(label){pdfController.setZoom(value)}
+                        }
+                    }
                     Tool("PDF 검색"){panel="PDF 검색"}
                     if(editing){Row{Tool("페이지 도구"){panel="페이지"};Tool("주석"){panel="주석"}};DocumentTools(s,null,vm,busy,page,navigate,"편집"){ocr=true}}
                 }
@@ -195,6 +207,34 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
                 Text(if(s.dirty)"수정됨 · 원본과 분리된 작업 복사본에 자동 저장" else "변경 사항 없음",style=MaterialTheme.typography.bodySmall)
             }
           }
+        }
+        if(editing && !ink && s.format!=Format.PDF && !(s.format==Format.MD && preview)) {
+            val quickActions=if(s.format==Format.MD) listOf(
+                QuickEditAction("B","빠른 굵게"){textController.markdown("bold")},
+                QuickEditAction("I","빠른 기울임"){textController.markdown("italic")},
+                QuickEditAction("H","빠른 제목"){textController.markdown("heading")},
+                QuickEditAction("•","빠른 목록"){textController.markdown("list")},
+                QuickEditAction("☑","빠른 체크리스트"){textController.markdown("task")},
+                QuickEditAction("`","빠른 코드"){textController.markdown("code")},
+                QuickEditAction("URL","빠른 링크"){textController.markdown("link")},
+                QuickEditAction("⊞","빠른 표"){textController.markdown("table")},
+                QuickEditAction("Tab","들여쓰기"){textController.indentLines(false)},
+                QuickEditAction("⇤","내어쓰기"){textController.indentLines(true)},
+                QuickEditAction("⇄","빠른 찾기"){search=true}
+            ) else listOf(
+                QuickEditAction("Tab","들여쓰기"){textController.indentLines(false)},
+                QuickEditAction("⇤","내어쓰기"){textController.indentLines(true)},
+                QuickEditAction("()","괄호 삽입"){textController.insertSnippet("(",")")},
+                QuickEditAction("{}","중괄호 삽입"){textController.insertSnippet("{","}")},
+                QuickEditAction("[]","대괄호 삽입"){textController.insertSnippet("[","]")},
+                QuickEditAction("\"\"","따옴표 삽입"){textController.insertSnippet("\"","\"")},
+                QuickEditAction("⇄","빠른 찾기"){search=true},
+                QuickEditAction("줄바꿈","빠른 자동 줄바꿈",active=wrap){wrap=!wrap;preferences.edit().putBoolean("wrap",wrap).apply()},
+                QuickEditAction("줄번호","빠른 줄 번호",active=lineNumbers){lineNumbers=!lineNumbers;preferences.edit().putBoolean("lineNumbers",lineNumbers).apply()},
+                QuickEditAction("↑","빠른 문서 맨 위"){textController.navigate(false)},
+                QuickEditAction("↓","빠른 문서 맨 아래"){textController.navigate(true)}
+            )
+            QuickEditBar(quickActions,!busy)
         }
         if(editing) {
             val items=when(s.format) {

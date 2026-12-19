@@ -201,7 +201,7 @@ export function createMobileTools({groups,tools,panel,getEditor,isEditable,messa
    if(name==='copy')return execute(m=>m.copy());
    if(name==='cut')return execute(m=>m.copy(true));
    if(name==='paste')return execute(m=>m.paste(false));
-   if(['bold','underline'].includes(name)){remember();return execute(m=>m.dispatch('format:'+name,undefined,target));}
+   if(['bold','italic','underline'].includes(name)){remember();return execute(m=>m.dispatch('format:'+name,undefined,target));}
    if(name==='colors'||name==='character'){remember();group='글자';expanded=true;render();}
  }
  async function flush(){for(const value of timers.values()){clearTimeout(value.timer);value.commit();}timers.clear();await queue;if(actionFailure)throw actionFailure;if(panel.querySelector('[aria-invalid="true"]'))throw new Error('입력한 서식 값의 범위를 확인하세요.');}

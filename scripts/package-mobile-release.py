@@ -4,7 +4,7 @@ import hashlib,json,os,pathlib,re,shutil,struct,subprocess,urllib.request,zipfil
 root=pathlib.Path.cwd();out=root/'artifacts/delivery';out.mkdir(parents=True,exist_ok=True)
 ci=root/'artifacts/ci';ci.mkdir(parents=True,exist_ok=True)
 tools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0'
-name='document-studio-0.8.13-preview';pkg='kr.documentstudio.scrollpreview';sha=os.environ.get('STUDIO_APK_BUILD_SHA',os.environ['GITHUB_SHA'])
+name='document-studio-0.8.14-preview';pkg='kr.documentstudio.uxpreview';sha=os.environ.get('STUDIO_APK_BUILD_SHA',os.environ['GITHUB_SHA'])
 # Recovery may add only delivery metadata; the preserved app code must be identical.
 source_sha=os.environ['GITHUB_SHA']
 if sha!=source_sha:
@@ -35,7 +35,7 @@ for abi in ('arm64-v8a','x86_64'):
     (ci/(abi+'-manifest.txt')).write_text(manifest)
     xml=subprocess.check_output([str(tools/'aapt2'),'dump','xmltree',str(apk),'--file','AndroidManifest.xml'],text=True)
     (ci/(abi+'-manifest-tree.txt')).write_text(xml)
-    assert "name='"+pkg+"'" in manifest and "versionCode='23'" in manifest and "versionName='0.8.13-preview'" in manifest
+    assert "name='"+pkg+"'" in manifest and "versionCode='24'" in manifest and "versionName='0.8.14-preview'" in manifest
     assert 'testOnly' not in xml and 'KoreanImeFixture' not in xml,xml
     permissions=subprocess.check_output([str(tools/'aapt2'),'dump','permissions',str(apk)],text=True)
     assert 'android.permission.INTERNET' not in permissions
@@ -76,13 +76,13 @@ for abi in ('arm64-v8a','x86_64'):
         assert z.read('assets/unpack/user/fonts/NotoSansKR.ttf')==(root/'app/src/main/assets/fonts/NotoSansKR.ttf').read_bytes()
         assert z.read('assets/dist/studio-policy.js')==(root/'officeruntime/src/main/assets/dist/studio-policy.js').read_bytes()
     filename=name+'-'+abi+'.apk';shutil.copy2(apk,out/filename)
-    apks.append({'file':filename,'applicationId':pkg,'versionCode':23,'versionName':'0.8.13-preview','abi':abi,'bytes':apk.stat().st_size,
+    apks.append({'file':filename,'applicationId':pkg,'versionCode':24,'versionName':'0.8.14-preview','abi':abi,'bytes':apk.stat().st_size,
                  'sha256':digest(apk),'certificateSHA256':cert[0],'elf16k':True,'testOnly':False})
 assert apks[0]['certificateSHA256']==apks[1]['certificateSHA256']
 # Refuse a future incompatible update to this preview identity.
 releases=json.loads(subprocess.check_output(['gh','api','repos/Ch-wook/File_Translator/releases?per_page=50'],text=True))
 for release in releases:
-    if release['draft'] or release['tag_name']=='v0.8.13-preview':continue
+    if release['draft'] or release['tag_name']=='v0.8.14-preview':continue
     for asset in release.get('assets',[]):
         if not asset['name'].endswith('-apk-metadata.json'):continue
         with urllib.request.urlopen(asset['browser_download_url'],timeout=60) as response: previous=json.load(response)
@@ -92,7 +92,7 @@ for release in releases:
 android=json.loads((ci/'android-summary.json').read_text())
 assert os.environ['EMULATOR_OUTCOME']=='success' and android=={'tests':73,'failures':0,'errors':0,'skipped':0},android
 install=json.loads((root/'artifacts/mobile-install/summary.json').read_text())
-assert install['cleanInstallWithoutTestFlag'] and install['coexistsWith0812'] and install['priorApkHashUnchanged'] and install['priorPrivateDataPreserved'] and install['sameSignerReinstallPreservedPrivateData']
+assert install['cleanInstallWithoutTestFlag'] and install['coexistsWith0813'] and install['priorApkHashUnchanged'] and install['priorPrivateDataPreserved'] and install['sameSignerReinstallPreservedPrivateData']
 mobile=json.loads((root/'artifacts/hangul-mobile/mobile-engine-results.json').read_text())
 assert {r['format'] for r in mobile}=={'hwp','hwpx'} and len(mobile)==2,mobile
 for r in mobile:
@@ -101,7 +101,7 @@ for r in mobile:
 old_browser=json.loads((root/'artifacts/document-engines/hangul-browser-results.json').read_text());assert len(old_browser)==5
 js=(ci/'javascript.log').read_text()
 js_counts={key:int(value) for key,value in re.findall(r'^(?:#|ℹ)\s+(tests|pass|fail|cancelled|skipped)\s+(\d+)\s*$',js,re.M)}
-assert js_counts=={'tests':28,'pass':28,'fail':0,'cancelled':0,'skipped':0},(js_counts,js)
+assert js_counts=={'tests':29,'pass':29,'fail':0,'cancelled':0,'skipped':0},(js_counts,js)
 assert 'MOBILE_INDEPENDENT_ROUND_TRIP' in (ci/'roundtrip.log').read_text()
 regression=json.loads((ci/'open-regression/summary.json').read_text())
 assert regression=={'before':{'tests':3,'failures':3,'errors':0,'skipped':0},'after':{'tests':3,'failures':0,'errors':0,'skipped':0}},regression
@@ -170,14 +170,14 @@ assert len(signatures)==2 and all(r['savedAndReopened'] and r['tableStructurePre
 metadata={'commit':sha,'sourceArchiveCommit':source_sha,'physicalDeviceTested':False,'apks':apks}
 (out/(name+'-apk-metadata.json')).write_text(json.dumps(metadata,indent=2))
 (ci/'apk-engine-assets.json').write_text(json.dumps(engine_assets,indent=2))
-summary={'commit':sha,'sourceArchiveCommit':source_sha,'version':'0.8.13-preview','applicationId':pkg,'androidEmulatorOutcome':os.environ['EMULATOR_OUTCOME'],
-         'androidTests':android,'signatureConversionVerified':True,'viewerBrowser':viewer,'pdf100Viewer':pdf_viewer,'markdownReader':markdown_reader,'nativeMultiPageFormats':4,'signatureEngineTests':signatures,'unitTests':reports,'installation':install,'mobileEngineTests':mobile,'originalBrowserScenarios':len(old_browser),'javascriptTests':28,'independentPartialFormattingParser':True,'physicalDeviceTested':False,'nativeCalc':calc_result,'additionalBundledFontFamilies':6,'apks':apks}
+summary={'commit':sha,'sourceArchiveCommit':source_sha,'version':'0.8.14-preview','applicationId':pkg,'androidEmulatorOutcome':os.environ['EMULATOR_OUTCOME'],
+         'androidTests':android,'signatureConversionVerified':True,'viewerBrowser':viewer,'pdf100Viewer':pdf_viewer,'markdownReader':markdown_reader,'nativeMultiPageFormats':4,'signatureEngineTests':signatures,'unitTests':reports,'installation':install,'mobileEngineTests':mobile,'originalBrowserScenarios':len(old_browser),'javascriptTests':29,'independentPartialFormattingParser':True,'physicalDeviceTested':False,'nativeCalc':calc_result,'additionalBundledFontFamilies':6,'apks':apks}
 (ci/'summary.json').write_text(json.dumps(summary,indent=2))
 with zipfile.ZipFile(out/(name+'-verification.zip'),'w',zipfile.ZIP_DEFLATED) as z:
     for folder in ('artifacts/open-fixtures','artifacts/ci','artifacts/mobile-install','artifacts/hangul-mobile','artifacts/viewer','artifacts/signature-conversion','artifacts/mobile-ui','artifacts/native-android','artifacts/document-engines',
                    'core/build/test-results','officeruntime/build/test-results','app/build/test-results','app/build/outputs/androidTest-results','app/build/reports','core/build/visual-fixtures'):
         for p in (root/folder).rglob('*'):
             if p.is_file():z.write(p,p.relative_to(root))
-(out/'README.txt').write_text("문서 스튜디오 0.8.13 프리뷰 0.8.13-preview\n\n휴대폰: document-studio-0.8.13-preview-arm64-v8a.apk\nx86_64는 해당 아키텍처·에뮬레이터용입니다. Android10+ 64비트, Office는Android11+입니다.\n\n별도 프리뷰: 문서 스튜디오 0.8.13 프리뷰 / kr.documentstudio.scrollpreview. 기존 서명키를 사용할 수 없어 기존 0.8.12 앱·비공개 데이터를 보존합니다. 이전 앱을 삭제하지 마세요. 저장·백업한 파일로 이동할 수 있으며 내 서명·복구본은 자동 이관하지 않습니다.\n\nTXT 읽기 관성 스크롤을 Choreographer 애니메이션 단계로 옮기고, 읽기 전용 경량 16줄 RenderNode 디스플레이 리스트 캐시와 무할당 줄 번호 그리기로 UI 그리기 스파이크를 줄였습니다. PDF 연속 보기의 미사용 픽셀 오프셋 구독도 제거했습니다. 기존 개발 파일 열기·파일명 보존·7개 형식 편집·서명·변환·안전 저장/복구 엔진을 유지합니다.\n\n앱은 INTERNET 권한을 요청하지 않습니다. Google ML Kit·운영체제의 개인정보 동작과 전체 라이선스·보안은 별도 검토 대상입니다. 진단에는 문서명·경로·예외 원문을 기록하지 않습니다. 내부 저장소 전체를 별도 암호화하지는 않습니다.\n\n한글 PDF는 페이지 이미지 방식입니다. OCR·편집 가능한 PDF→Word·DOCX↔HWPX·직접 벡터 필기·일괄 변환은 추가하지 않았습니다. 실제 ARM64 휴대폰·TalkBack·S펜·실기기 60fps·정식 서명·스토어 검증은 미완료입니다. 상용 출시 완료가 아닌 개발 서명 프리뷰이며, 과거 미푸시0.8.0 원본 복구본이 아닙니다.\n\n통과·실패·성능 수치·보안 제한은 work-report.md와 verification.zip을 확인하세요.\n빌드 커밋: "+sha+'\n')
+(out/'README.txt').write_text("문서 스튜디오 0.8.14 프리뷰 0.8.14-preview\n\n휴대폰: document-studio-0.8.14-preview-arm64-v8a.apk\nx86_64는 해당 아키텍처·에뮬레이터용입니다. Android10+ 64비트, Office는Android11+입니다.\n\n별도 프리뷰: 문서 스튜디오 0.8.14 프리뷰 / kr.documentstudio.uxpreview. 기존 서명키를 사용할 수 없어 기존 0.8.13 앱·비공개 데이터를 보존합니다. 이전 앱을 삭제하지 마세요. 저장·백업한 파일로 이동할 수 있으며 내 서명·복구본은 자동 이관하지 않습니다.\n\nPDF(연속/단일) 및 한글(HWP/HWPX) 핀치·더블탭 확대를 GPU 레이어/CSS 실시간 프리뷰 + 제스처 종료 1회 커밋 방식으로 개편해 확대 시 끊김을 해소하고 실시간 배율 배지를 추가했습니다. 홈 화면 컴팩트화(최근 문서 상단 노출·검색 지우기·복구 배지), 네이티브/한글/Office 오버플로우 메뉴 섹션 그룹화, 엄지 영역 하단 우측 전체 화면 복귀 버튼, 웹 크롬 다크 모드 일관화, TXT/Markdown 원탭 빠른 편집 바(들여쓰기·괄호·서식), PDF 원탭 빠른 줌/배율 프리셋, 한글 선택 메뉴 스마트 배치를 적용했습니다.\n\n앱은 INTERNET 권한을 요청하지 않습니다. Google ML Kit·운영체제의 개인정보 동작과 전체 라이선스·보안은 별도 검토 대상입니다. 진단에는 문서명·경로·예외 원문을 기록하지 않습니다. 내부 저장소 전체를 별도 암호화하지는 않습니다.\n\n한글 PDF는 페이지 이미지 방식입니다. OCR·편집 가능한 PDF→Word·DOCX↔HWPX·직접 벡터 필기·일괄 변환은 추가하지 않았습니다. 실제 ARM64 휴대폰·TalkBack·S펜·실기기 60fps·정식 서명·스토어 검증은 미완료입니다. 상용 출시 완료가 아닌 개발 서명 프리뷰이며, 과거 미푸시0.8.0 원본 복구본이 아닙니다.\n\n통과·실패·성능 수치·보안 제한은 work-report.md와 verification.zip을 확인하세요.\n빌드 커밋: "+sha+'\n')
 (out/'SHA256SUMS').write_text(''.join(digest(p)+'  '+p.name+'\n' for p in sorted(out.iterdir()) if p.is_file()))
 print('MOBILE_RELEASE_VERIFIED',json.dumps(summary),flush=True)

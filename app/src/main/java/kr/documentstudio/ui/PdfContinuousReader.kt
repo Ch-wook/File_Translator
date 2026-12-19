@@ -2,6 +2,9 @@ package kr.documentstudio.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -9,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -66,10 +72,21 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
     val pan=rememberScrollState()
     val scope=rememberCoroutineScope()
     var panJob by remember {mutableStateOf<Job?>(null)}
+    var zoomAnimJob by remember(s.id) {mutableStateOf<Job?>(null)}
+    var zoomBadgeJob by remember(s.id) {mutableStateOf<Job?>(null)}
     val density=LocalDensity.current
     var seenNavigation by remember {mutableIntStateOf(navigationRequest)}
     val pager=rememberPagerState(initialPage=page.coerceIn(0,count-1),pageCount={count})
     var zoom by rememberSaveable(s.id) {mutableFloatStateOf(initialZoom.coerceIn(.5f,4f))}
+    var liveScale by remember(s.id) {mutableFloatStateOf(1f)}
+    var liveTranslation by remember(s.id) {mutableStateOf(Offset.Zero)}
+    var isPinching by remember(s.id) {mutableStateOf(false)}
+    var zoomBadgeVisible by remember(s.id) {mutableStateOf(false)}
+    fun showZoomBadge() {
+        zoomBadgeVisible=true
+        zoomBadgeJob?.cancel()
+        zoomBadgeJob=scope.launch {delay(900);zoomBadgeVisible=false}
+    }
     val zoomChanged by rememberUpdatedState(onZoomChanged)
     LaunchedEffect(zoom){zoomChanged(zoom)}
     val visiblePage by rememberUpdatedState(onVisiblePage)
@@ -102,7 +119,7 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
         snapshotFlow {if(horizontal)pager.currentPage to 0 else list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset}
             .distinctUntilChanged().debounce(180).collect {(anchor,offset)->positionChanged(anchor.coerceIn(0,count-1),offset)}
     }
-    val moving by remember(list,pager,horizontal) {derivedStateOf {if(horizontal)pager.isScrollInProgress else list.isScrollInProgress}}
+    val moving by remember(list,pager,horizontal) {derivedStateOf {isPinching || if(horizontal)pager.isScrollInProgress else list.isScrollInProgress}}
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFE5E5DF))) {
         val viewportWidth=with(density){maxWidth.toPx()}
         val viewportHeight=with(density){maxHeight.toPx()}
@@ -131,39 +148,104 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
                 panJob?.cancel();panJob=scope.launch {withFrameNanos{};pan.scrollTo(x.coerceAtLeast(0))}
             } else zoom=next
         }
+        fun animateZoomTo(target: Float,focus: Offset) {
+            val end=target.coerceIn(.5f,4f)
+            val start=zoom
+            if(abs(end-start)<0.005f) return
+            zoomAnimJob?.cancel()
+            zoomAnimJob=scope.launch {
+                isPinching=true
+                showZoomBadge()
+                val anim=Animatable(1f)
+                try {
+                    anim.animateTo(end/start,tween(160,easing=FastOutSlowInEasing)) {
+                        liveScale=value
+                        liveTranslation=Offset(focus.x-focus.x*value,focus.y-focus.y*value)
+                    }
+                    changeZoom(end,focus,focus)
+                } finally {
+                    liveScale=1f
+                    liveTranslation=Offset.Zero
+                    isPinching=false
+                    showZoomBadge()
+                }
+            }
+        }
         val zoomAction by rememberUpdatedState<(Float,Offset,Offset)->Unit>(::changeZoom)
+        val animateZoomAction by rememberUpdatedState<(Float,Offset)->Unit>(::animateZoomTo)
         val zoomValue by rememberUpdatedState(zoom)
         val center=Offset(viewportWidth/2f,viewportHeight/2f)
         SideEffect {
             controller?.readPosition={if(horizontal)pager.currentPage to 0 else list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset}
             controller?.zoom=zoom
             controller?.selected=null
-            controller?.setZoom={zoomAction(it,center,center)}
+            controller?.setZoom={zoomAnimJob?.cancel();zoomAction(it,center,center);showZoomBadge()}
             controller?.fitPage={
+                zoomAnimJob?.cancel()
                 val index=if(horizontal)pager.currentPage else page.coerceIn(0,count-1)
                 val size=s.pdf?.pageSizes?.getOrNull(index)
                 val fit=if(size!=null)(viewportHeight-2*gutter)/(basePixels*size.height/size.width) else 1f
                 zoomAction(min(1f,fit),center,center)
                 if(!horizontal)list.requestScrollToItem(index,0)
+                showZoomBadge()
             }
         }
         val gestures=Modifier.pointerInput(s.id,busy,horizontal) {
             if(busy)return@pointerInput
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed=false,pass=PointerEventPass.Initial)
-                do {
-                    val event=awaitPointerEvent(PointerEventPass.Initial)
-                    if(event.changes.count {it.pressed}>=2) {
-                        val current=event.calculateCentroid()
-                        val previous=event.calculateCentroid(useCurrent=false).let {if(it.x.isFinite() && it.y.isFinite())it else current}
-                        val factor=event.calculateZoom().takeIf {it.isFinite() && it>0} ?: 1f
-                        zoomAction(zoomValue*factor,previous,current)
-                        event.changes.forEach {it.consume()}
-                    }
-                } while(event.changes.any {it.pressed})
+                var activePinch=false
+                var startZoom=1f
+                var anchorFocus=Offset.Zero
+                var currentFocus=Offset.Zero
+                var scale=1f
+                fun commitPinch() {
+                    if(!activePinch) return
+                    activePinch=false
+                    val finalZoom=(startZoom*scale).coerceIn(.5f,4f)
+                    zoomAction(finalZoom,anchorFocus,currentFocus)
+                    liveScale=1f
+                    liveTranslation=Offset.Zero
+                    isPinching=false
+                    showZoomBadge()
+                }
+                try {
+                    do {
+                        val event=awaitPointerEvent(PointerEventPass.Initial)
+                        if(event.changes.count {it.pressed}>=2) {
+                            val centroid=event.calculateCentroid()
+                            val prevCentroid=event.calculateCentroid(useCurrent=false)
+                            val validCentroid=centroid.x.isFinite() && centroid.y.isFinite()
+                            val factor=event.calculateZoom().takeIf {it.isFinite() && it>0f} ?: 1f
+                            if(!activePinch) {
+                                zoomAnimJob?.cancel()
+                                activePinch=true
+                                isPinching=true
+                                startZoom=zoomValue
+                                anchorFocus=if(prevCentroid.x.isFinite() && prevCentroid.y.isFinite()) prevCentroid else if(validCentroid) centroid else center
+                                currentFocus=if(validCentroid) centroid else anchorFocus
+                                scale=factor.coerceIn(.5f/startZoom,4f/startZoom)
+                            } else {
+                                scale=(scale*factor).coerceIn(.5f/startZoom,4f/startZoom)
+                                if(validCentroid) currentFocus=centroid
+                            }
+                            liveScale=scale
+                            liveTranslation=Offset(
+                                currentFocus.x-anchorFocus.x*scale,
+                                currentFocus.y-anchorFocus.y*scale
+                            )
+                            showZoomBadge()
+                            event.changes.forEach {it.consume()}
+                        } else if(activePinch) {
+                            commitPinch()
+                        }
+                    } while(event.changes.any {it.pressed})
+                } finally {
+                    commitPinch()
+                }
             }
         }.pointerInput(s.id,busy) {
-            if(!busy)detectTapGestures(onDoubleTap={point->zoomAction(if(zoomValue<1.8f)2f else 1f,point,point)})
+            if(!busy)detectTapGestures(onDoubleTap={point->animateZoomAction(if(zoomValue<1.8f)2f else 1f,point)})
         }
         val documentWidth=baseWidth*zoom
         val surfaceWidth=maxOf(maxWidth,documentWidth+24.dp)
@@ -175,20 +257,44 @@ fun PdfContinuousReader(s: Session,page: Int,navigationRequest: Int,busy: Boolea
                 }
                 return@Box
             }
-            if(horizontal) HorizontalPager(pager,modifier=Modifier.fillMaxSize().semantics {contentDescription="PDF 가로 페이지 목록"},userScrollEnabled=!busy && zoom<=1f) {index->
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp)) {
-                    ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth),moving)
-                }
-            } else Box(Modifier.fillMaxSize().horizontalScroll(pan)) {
-                LazyColumn(Modifier.width(surfaceWidth).fillMaxHeight().semantics {
-                    contentDescription="PDF 연속 페이지 목록"
-                    stateDescription="${list.firstVisibleItemIndex}:${list.firstVisibleItemScrollOffset}"
-                },state=list,contentPadding=PaddingValues(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),userScrollEnabled=!busy) {
-                    items(count,key={it}) {index->
-                        Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
-                            ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth),moving)
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                transformOrigin=TransformOrigin(0f,0f)
+                scaleX=liveScale
+                scaleY=liveScale
+                translationX=liveTranslation.x
+                translationY=liveTranslation.y
+            }) {
+                if(horizontal) HorizontalPager(pager,modifier=Modifier.fillMaxSize().semantics {contentDescription="PDF 가로 페이지 목록"},userScrollEnabled=!busy && zoom<=1f) {index->
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp)) {
+                        ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth),moving)
+                    }
+                } else Box(Modifier.fillMaxSize().horizontalScroll(pan)) {
+                    LazyColumn(Modifier.width(surfaceWidth).fillMaxHeight().semantics {
+                        contentDescription="PDF 연속 페이지 목록"
+                        stateDescription="${list.firstVisibleItemIndex}:${list.firstVisibleItemScrollOffset}"
+                    },state=list,contentPadding=PaddingValues(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),userScrollEnabled=!busy) {
+                        items(count,key={it}) {index->
+                            Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
+                                ContinuousPage(s,index,busy,renderer,onEditPage?.let {callback->{callback(index)}},Modifier.width(documentWidth),moving)
+                            }
                         }
                     }
+                }
+            }
+            if(zoomBadgeVisible) {
+                val displayPct=((zoom*liveScale).coerceIn(.5f,4f)*100f).roundToInt()
+                Surface(
+                    modifier=Modifier.align(Alignment.TopCenter).padding(top=10.dp),
+                    shape=RoundedCornerShape(18.dp),
+                    color=MaterialTheme.colorScheme.inverseSurface.copy(alpha=.88f),
+                    shadowElevation=2.dp
+                ) {
+                    Text(
+                        "배율 $displayPct%",
+                        color=MaterialTheme.colorScheme.inverseOnSurface,
+                        style=MaterialTheme.typography.labelMedium,
+                        modifier=Modifier.padding(horizontal=12.dp,vertical=5.dp)
+                    )
                 }
             }
         }

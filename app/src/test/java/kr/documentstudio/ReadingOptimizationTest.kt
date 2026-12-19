@@ -63,4 +63,37 @@ class ReadingOptimizationTest {
         view.stopReaderScroll()
         bitmap.recycle()
     }
+    @Test fun quickEditHelpersWrapSnippetsAndIndentLinesCleanly() {
+        val view=LineNumberEditText(RuntimeEnvironment.getApplication())
+        val controller=kr.documentstudio.ui.NativeEditorController()
+        controller.attach(view)
+
+        view.setText("hello world")
+        view.setSelection(6,11)
+        controller.capture()
+        controller.insertSnippet("(",")")
+        assertEquals("hello (world)",view.text.toString())
+        assertEquals(7,view.selectionStart)
+        assertEquals(12,view.selectionEnd)
+
+        view.setSelection(0,0)
+        controller.capture()
+        controller.insertSnippet("{","}")
+        assertEquals("{}hello (world)",view.text.toString())
+        assertEquals(1,view.selectionStart)
+        assertEquals(1,view.selectionEnd)
+
+        view.setText("first\nsecond\nthird")
+        view.setSelection(2,10)
+        controller.capture()
+        controller.indentLines(outdent=false)
+        assertEquals("  first\n  second\nthird",view.text.toString())
+        assertEquals(4,view.selectionStart)
+        assertEquals(14,view.selectionEnd)
+
+        controller.indentLines(outdent=true)
+        assertEquals("first\nsecond\nthird",view.text.toString())
+        assertEquals(2,view.selectionStart)
+        assertEquals(10,view.selectionEnd)
+    }
 }

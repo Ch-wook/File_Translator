@@ -30,22 +30,28 @@
     html[data-studio-office-host] #toolbar-row,html[data-studio-office-host] #document-titlebar,html[data-studio-office-host] #main-menu,html[data-studio-office-host] #toolbar-down,html[data-studio-office-host] #mobile-edit-button{display:none!important}
     html[data-studio-office-host] #document-container.readonly.mobile{position:relative!important;top:auto!important;min-height:0}
     #studio-office-tools{display:contents;--studio-accent:#2858a5;--studio-line:#dfe5ed;--studio-ink:#26364a;--studio-paper:#fff}
-    #studio-office-header{width:100%;color:#26364a;background:#fff}
+    #studio-office-header{width:100%;color:var(--studio-ink,#26364a);background:var(--studio-paper,#fff)}
     #studio-office-header > button:not([hidden]){min-width:48px;min-height:48px;align-self:stretch;flex-shrink:0}
-    #studio-office-header > .studio-office-action{border:0;background:transparent;color:inherit;font:inherit;padding:0 8px;border-radius:8px}
-    #studio-office-bottom{display:flex;flex-direction:column;flex:none;z-index:30;min-height:0;background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+    #studio-office-header > .studio-office-action{border:0;background:transparent;color:inherit;font:inherit;padding:0 10px;border-radius:10px}
+    #studio-office-edit{font-size:12px!important;font-weight:600!important;color:var(--studio-accent,#2858a5)!important}
+    #studio-office-bottom{display:flex;flex-direction:column;flex:none;z-index:30;min-height:0;background:var(--studio-paper,#fff);padding-bottom:env(safe-area-inset-bottom)}
     #studio-office-actions .studio-ui-fields{padding:4px 8px}
-    #studio-office-actions .studio-office-action{min-height:44px;min-width:44px;padding:5px 9px;margin:2px;border:0;border-radius:7px;background:#edf2f9;color:#26364a;font:12px system-ui}
+    #studio-office-actions .studio-office-action{min-height:44px;min-width:44px;padding:5px 9px;margin:2px;border:0;border-radius:8px;background:#edf2f9;color:#26364a;font:12px system-ui}
     #studio-office-actions .studio-office-action:disabled{opacity:.35}
-    #studio-office-actions .studio-office-action[aria-pressed=true]{background:#dbe7fc;color:#2858a5}
-    #studio-office-pages{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:44px;background:#fff;border-top:1px solid #dfe5ed;padding:0 8px env(safe-area-inset-bottom);z-index:30;color:#26364a}
+    #studio-office-actions .studio-office-action[aria-pressed=true]{background:#dbe7fc;color:#2858a5;font-weight:600}
+    #studio-office-pages{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:44px;background:var(--studio-paper,#fff);border-top:1px solid var(--studio-line,#dfe5ed);padding:0 8px env(safe-area-inset-bottom);z-index:30;color:var(--studio-ink,#26364a)}
     #studio-office-pages[hidden],html[data-studio-fullscreen=true] #studio-office-pages{display:none!important}
-    #studio-office-pages button{min-width:44px;min-height:44px;border:0;border-radius:7px;background:transparent;color:inherit;font:13px system-ui;padding:4px 10px;white-space:nowrap}
-    #studio-office-pages button:nth-child(2){overflow:hidden;text-overflow:ellipsis;max-width:65vw;font-variant-numeric:tabular-nums}
+    #studio-office-pages button{min-width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;color:inherit;font:13px system-ui;padding:4px 10px;white-space:nowrap}
+    #studio-office-pages button:nth-child(2){overflow:hidden;text-overflow:ellipsis;max-width:65vw;font-variant-numeric:tabular-nums;font-weight:600}
     #studio-office-mode-label,#studio-office-hint{display:none!important}
     #studio-office-sheet{max-height:min(38dvh,300px)}
     html[data-studio-office-host] #toolbar-search{z-index:40}
     @media(max-height:520px){#studio-office-sheet{max-height:min(32dvh,180px)}}
+    @media(prefers-color-scheme:dark){
+      #studio-office-tools{--studio-accent:#a8c9ff;--studio-line:#3b4658;--studio-ink:#edf1f8;--studio-paper:#1d232e}
+      #studio-office-actions .studio-office-action{background:#283140;color:#edf1f8}
+      #studio-office-actions .studio-office-action[aria-pressed=true]{background:#354c6b;color:#e6f0ff}
+    }
   `;
   document.head.appendChild(style);
   let attempts = 0;
@@ -706,7 +712,26 @@
     const lower=document.getElementById('toolbar-down');if(lower)lower.before(navigationBar,bottom);else document.body.append(navigationBar,bottom);
     reader=UI.readingChrome({header,editable,capture:snapshot,restore,layout:refreshLayout,canToggle:()=>!modeTransition&&!objectSelected()&&!app.file?.textCursor?.visible});reader.bind(document);
     UI.popup(more,()=>[
+      {label:policy.changed?'수정됨 · 작업 복사본 보호 중':editable()?'편집 모드 · 변경 사항 없음':'수정 없이 원본 보기',disabled:true},
+      {separator:true},
+      {heading:'보기 · 탐색'},
       {label:reader.fullscreen?'메뉴 표시':'전체 화면 보기',hidden:editable(),action:()=>reader.toggle()},
+      {label:editable()?'찾기·바꾸기':'찾기',disabled:!editable()&&!searchService(),action:()=>editable()?uno('SearchDialog'):openSheet('찾기')},
+      {label:'페이지 이동',hidden:family==='spreadsheet',action:choosePage},
+      {label:'첫 페이지',hidden:family==='spreadsheet',action:()=>navigateTo(0)},
+      {label:'마지막 페이지',hidden:family==='spreadsheet',action:()=>navigateTo(navigationState().count-1)},
+      {label:'시트 목록',hidden:family!=='spreadsheet',action:()=>openSheet('시트 목록')},
+      {label:'슬라이드 목록',hidden:map().getDocType()!=='presentation',action:()=>openSheet('슬라이드 목록')},
+      {separator:true},
+      {heading:'확대 · 화면'},
+      {label:'확대 '+(navigationState()?.zoomPercent??'—')+'%',action:()=>{releaseViewportPin();window.app.activeDocument.activeLayout.applyZoom(map().getZoom()+1);}},
+      {label:'축소',action:()=>{releaseViewportPin();window.app.activeDocument.activeLayout.applyZoom(Math.max(0,map().getZoom()-1));}},
+      {label:'화면 너비에 맞춤',hidden:family==='spreadsheet'||typeof map()._docLayer?._fitWidthZoom!=='function',action:fitWidth},
+      {label:map().uiManager?.isRulerVisible?.()?'눈금자 숨기기':'눈금자 표시',hidden:family!=='text',action:()=>{map().uiManager.toggleRuler();refreshLayout();}},
+      {separator:true},
+      {heading:'편집 · 변환'},
+      {label:editable()?'읽기 모드로 전환':'편집하기',hidden:Boolean(bridge()?.isStudioConversionOnly?.())||!policy.modeSupported||new URLSearchParams(location.search).get('permission')!=='edit',disabled:modeTransition||!initialViewportRestored,action:()=>editable()?map().setPermission('readonly'):requestEditing()},
+      {label:groupOpen?'도구 접기':'도구 펼치기',hidden:!editable(),action:()=>groupOpen?closeSheet():openSheet(activeTab)},
       {label:'PDF로 변환',disabled:modeTransition,action:async()=>{
         try{if(conversionComposing)throw Error('한글 조합 입력을 마친 뒤 변환하세요.');flushSettings();
           if(editable()&&map().getDocType()==='spreadsheet'&&app.file?.textCursor?.visible){
@@ -717,19 +742,7 @@
           window.postMobileMessage('DOCUMENT_STUDIO_CONVERT_PDF');
         }catch(error){UI.toast(error.message,true);}
       }},
-      {label:'페이지 이동',hidden:family==='spreadsheet',action:choosePage},
-      {label:'첫 페이지',hidden:family==='spreadsheet',action:()=>navigateTo(0)},
-      {label:'마지막 페이지',hidden:family==='spreadsheet',action:()=>navigateTo(navigationState().count-1)},
-      {label:'시트 목록',hidden:family!=='spreadsheet',action:()=>openSheet('시트 목록')},
-      {label:'화면 너비에 맞춤',hidden:family==='spreadsheet'||typeof map()._docLayer?._fitWidthZoom!=='function',action:fitWidth},
-      {label:'슬라이드 목록',hidden:map().getDocType()!=='presentation',action:()=>openSheet('슬라이드 목록')},
-      {label:editable()?'읽기 모드로 전환':'편집하기',hidden:Boolean(bridge()?.isStudioConversionOnly?.())||!policy.modeSupported||new URLSearchParams(location.search).get('permission')!=='edit',disabled:modeTransition||!initialViewportRestored,action:()=>editable()?map().setPermission('readonly'):requestEditing()},
-      {label:editable()?'찾기·바꾸기':'찾기',disabled:!editable()&&!searchService(),action:()=>editable()?uno('SearchDialog'):openSheet('찾기')},
-      {label:'확대 '+(navigationState()?.zoomPercent??'—')+'%',action:()=>{releaseViewportPin();window.app.activeDocument.activeLayout.applyZoom(map().getZoom()+1);}},
-      {label:'축소',action:()=>{releaseViewportPin();window.app.activeDocument.activeLayout.applyZoom(Math.max(0,map().getZoom()-1));}},
-      {label:map().uiManager?.isRulerVisible?.()?'눈금자 숨기기':'눈금자 표시',hidden:family!=='text',action:()=>{map().uiManager.toggleRuler();refreshLayout();}},
-      {label:groupOpen?'도구 접기':'도구 펼치기',hidden:!editable(),action:()=>groupOpen?closeSheet():openSheet(activeTab)},
-      {label:policy.changed?'수정됨 · 작업 복사본 보호 중':editable()?'편집 모드 · 변경 사항 없음':'수정 없이 원본 보기',disabled:true},
+      {separator:true},
       {label:'작업 화면으로 돌아가기',action:()=>{void saveAndClose(false);}}
     ]);
     const family=map().getDocType();

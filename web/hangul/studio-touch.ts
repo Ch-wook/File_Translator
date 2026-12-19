@@ -15,15 +15,24 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
    b.style.cssText='position:fixed;width:44px;height:44px;border:0;border-radius:22px;background:transparent;touch-action:none;pointer-events:auto;padding:0;display:none';
    b.innerHTML='<span style="display:block;margin:auto;width:14px;height:14px;border-radius:3px;background:white;border:2px solid #245ca8"></span>';layer.append(b);return b;
  });
- const menu=document.createElement('div');menu.id='studio-selection-menu';menu.style.cssText='position:fixed;max-width:calc(100vw - 16px);display:none;gap:2px;overflow-x:auto;background:white;border:1px solid #ccd7e3;border-radius:10px;box-shadow:0 3px 12px #2343;pointer-events:auto';
- for(const [label,action] of [['복사','copy'],['잘라내기','cut'],['붙여넣기','paste'],['굵게','bold'],['밑줄','underline'],['글자색','colors'],['크기','character']]) {
+ const darkChrome=matchMedia('(prefers-color-scheme:dark)').matches;
+ const menu=document.createElement('div');menu.id='studio-selection-menu';menu.style.cssText='position:fixed;max-width:calc(100vw - 16px);display:none;gap:2px;overflow-x:auto;padding:2px;background:'+(darkChrome?'#222a36':'#ffffff')+';border:1px solid '+(darkChrome?'#3d4a5c':'#ccd7e3')+';border-radius:12px;box-shadow:0 6px 20px rgba(15,25,40,.22);pointer-events:auto';
+ for(const [label,action] of [['복사','copy'],['잘라내기','cut'],['붙여넣기','paste'],['굵게','bold'],['기울임','italic'],['밑줄','underline'],['글자색','colors'],['크기','character']]) {
    const b=document.createElement('button');b.textContent=label;b.type='button';
-   b.style.cssText='min-height:44px;min-width:44px;border:0;background:white;color:#245ca8;font:13px system-ui;white-space:nowrap;padding:6px 10px';
+   b.style.cssText='min-height:44px;min-width:44px;border:0;border-radius:9px;background:transparent;color:'+(darkChrome?'#b5d1ff':'#245ca8')+';font:500 13px system-ui;white-space:nowrap;padding:6px 10px';
    b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{(window.parent as any).documentStudioHost?.mobileAction?.(action);};
    menu.append(b);
  }
- layer.append(menu);document.body.append(layer);
- let frame=0,objectGesture:any=null,drag:any=null,press:any=null,pressTimer:any=0,suppressUntil=0;
+ const zoomPill=document.createElement('div');zoomPill.id='studio-zoom-pill';
+ zoomPill.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);padding:5px 12px;border-radius:16px;background:rgba(24,32,44,.86);color:#fff;font:500 12px system-ui;letter-spacing:.02em;pointer-events:none;display:none;box-shadow:0 2px 8px rgba(0,0,0,.22)';
+ layer.append(menu,zoomPill);document.body.append(layer);
+ let frame=0,objectGesture:any=null,drag:any=null,press:any=null,pressTimer:any=0,suppressUntil=0,zoomPillTimer=0;
+ function showZoomPill(z:number){
+   zoomPill.textContent='배율 '+Math.round(z*100)+'%';
+   zoomPill.style.display='block';
+   clearTimeout(zoomPillTimer);
+   zoomPillTimer=window.setTimeout(()=>{zoomPill.style.display='none';},850);
+ }
  const input=()=>getInput();
  function point(rect:any,ih:any) {
    const sc=ih.container.querySelector('#scroll-content') as HTMLElement;if(!sc)return null;
@@ -60,8 +69,17 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
      points.forEach((p,j)=>{const b=handles[j];if(!p||p.y<box.top||p.y>box.bottom){b.style.display='none';return;}
        b.style.display='block';b.style.left=(Math.min(innerWidth-22,Math.max(22,p.x))-22)+'px';b.style.top=(p.y-3)+'px';
      });
-     const p=points[0];if(p&&p.y>=box.top&&p.y<=box.bottom&&!drag){
-       menu.style.display='flex';menu.style.left='8px';menu.style.top=Math.max(box.top+4,Math.min(box.bottom-52,p.y-70))+'px';
+     const p0=points[0],p1=points[1]||p0;
+     if(p0&&p0.y>=box.top&&p0.y<=box.bottom&&!drag){
+       menu.style.display='flex';
+       const menuW=menu.offsetWidth||Math.min(innerWidth-16,320);
+       const centerX=((p0.x+(p1?p1.x:p0.x))/2);
+       const left=Math.max(8,Math.min(innerWidth-menuW-8,centerX-menuW/2));
+       const aboveY=p0.y-72;
+       const belowY=Math.min(box.bottom-54,(p1?p1.y:p0.y)+24);
+       const top=aboveY>=box.top+6?aboveY:Math.max(box.top+6,belowY);
+       menu.style.left=Math.round(left)+'px';
+       menu.style.top=Math.round(top)+'px';
      }else menu.style.display='none';
    }catch{hide();}
  }
@@ -123,6 +141,7 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
  // Own the VIEW touch stream instead of relying on compatibility pointer events
  // or Android WebView's nested native panning. Editing keeps the engine handlers.
  let readTap:{x:number;y:number;time:number}|null=null;
+ let doubleTapBaseZoom:number|null=null,doubleTapTargetZoom:number|null=null,doubleTapTimer=0;
  let readPan:{id:number;x:number;y:number;top:number;left:number;time:number;moved:boolean,lastX:number,lastY:number,lastTime:number,vx:number,vy:number}|null=null;
  let panFrame=0,flingFrame=0,pendingPan:{top:number;left:number}|null=null;
  const flushPan=()=>{panFrame=0;const ih=input(),next=pendingPan;pendingPan=null;if(ih&&next&&!studioIsEditing()){ih.container.scrollTop=next.top;ih.container.scrollLeft=next.left;}};
@@ -143,6 +162,10 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
      if(elapsed<1300&&Math.hypot(vx,vy)>.025)flingFrame=requestAnimationFrame(tick);
    };
    if(Math.hypot(vx,vy)>.08)flingFrame=requestAnimationFrame(tick);
+ }
+ function clearScrollContentTransform(sc:HTMLElement|null){
+   if(!sc)return;
+   sc.style.transition='';sc.style.transform='';sc.style.transformOrigin='';sc.style.willChange='';
  }
 
  document.addEventListener('touchstart',e=>{
@@ -173,34 +196,107 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
    if(e.timeStamp-p.time>350||Date.now()<suppressUntil)return;
    const t=e.changedTouches[0];if(!t||Math.hypot(t.clientX-p.x,t.clientY-p.y)>10)return;
    if(readTap&&p.time-readTap.time<300&&Math.hypot(t.clientX-readTap.x,t.clientY-readTap.y)<32){
-     const box=ih.container.getBoundingClientRect(),vp=ih.viewportManager;
-     vp.setZoom(vp.getZoom()<1.2?2:.8,{x:(t.clientX-box.left)/box.width,y:(t.clientY-box.top)/box.height});
-     readTap=null;e.preventDefault();e.stopImmediatePropagation();refresh();(window.parent as any).documentStudioHost?.toolsChanged?.();
+     const box=ih.container.getBoundingClientRect(),vp=ih.viewportManager,current=vp.getZoom();
+     const focal={x:Math.max(0,Math.min(1,(t.clientX-box.left)/Math.max(1,box.width))),y:Math.max(0,Math.min(1,(t.clientY-box.top)/Math.max(1,box.height)))};
+     let next:number;
+     if(doubleTapTargetZoom!==null&&Math.abs(current-doubleTapTargetZoom)<.08&&doubleTapBaseZoom!==null){
+       next=doubleTapBaseZoom;doubleTapTargetZoom=null;doubleTapBaseZoom=null;
+     }else if(current>=1.6){
+       next=Math.max(.5,Math.min(1,current*.5));doubleTapTargetZoom=null;doubleTapBaseZoom=null;
+     }else{
+       doubleTapBaseZoom=current;next=Math.min(3,Math.max(1.8,current*2));doubleTapTargetZoom=next;
+     }
+     readTap=null;e.preventDefault();e.stopImmediatePropagation();
+     showZoomPill(next);
+     const sc=ih.container.querySelector('#scroll-content') as HTMLElement|null;
+     clearTimeout(doubleTapTimer);
+     if(sc&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+       const scBox=sc.getBoundingClientRect(),rel=next/current;
+       const lx=t.clientX-scBox.left,ly=t.clientY-scBox.top;
+       const tx=lx-lx*rel,ty=ly-ly*rel;
+       sc.style.willChange='transform';sc.style.transformOrigin='0 0';
+       sc.style.transition='transform 130ms cubic-bezier(0.2,0,0,1)';
+       sc.style.transform=`translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${rel.toFixed(4)})`;
+       doubleTapTimer=window.setTimeout(()=>{
+         clearScrollContentTransform(sc);
+         vp.setZoom(next,focal);refresh();(window.parent as any).documentStudioHost?.toolsChanged?.();
+       },135);
+     }else{
+       vp.setZoom(next,focal);refresh();(window.parent as any).documentStudioHost?.toolsChanged?.();
+     }
    }else readTap={x:t.clientX,y:t.clientY,time:e.timeStamp};
  },{passive:false,capture:true});
  document.addEventListener('touchcancel',()=>{stopReadingMotion();readTap=null;},{passive:true,capture:true});
- // Pinch the document viewport, never the page's character sizes.
- let pinch:{distance:number;zoom:number}|null=null;
+ // Pinch the document viewport via GPU CSS preview, committing once to the engine on release.
+ let pinch:{distance:number;zoom:number;targetZoom:number;startX:number;startY:number;lastX:number;lastY:number;sc:HTMLElement|null;scLeft:number;scTop:number;raf:number;committed:boolean}|null=null;
  const distance=(touches:TouchList)=>Math.hypot(touches[1].clientX-touches[0].clientX,touches[1].clientY-touches[0].clientY);
+ function applyPinchPreview(){
+   if(!pinch)return;
+   pinch.raf=0;
+   const sc=pinch.sc;if(!sc)return;
+   const rel=pinch.targetZoom/pinch.zoom;
+   const lx0=pinch.startX-pinch.scLeft,ly0=pinch.startY-pinch.scTop;
+   const tx=(pinch.lastX-pinch.scLeft)-lx0*rel,ty=(pinch.lastY-pinch.scTop)-ly0*rel;
+   sc.style.willChange='transform';sc.style.transformOrigin='0 0';sc.style.transition='';
+   sc.style.transform=`translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${rel.toFixed(4)})`;
+ }
+ function commitPinch(ih:any){
+   if(!pinch||pinch.committed)return;
+   pinch.committed=true;
+   if(pinch.raf){cancelAnimationFrame(pinch.raf);pinch.raf=0;}
+   clearScrollContentTransform(pinch.sc);
+   if(ih&&Math.abs(pinch.targetZoom-pinch.zoom)>0.0005){
+     const box=ih.container.getBoundingClientRect();
+     const fx=Math.max(0,Math.min(1,(pinch.lastX-box.left)/Math.max(1,box.width)));
+     const fy=Math.max(0,Math.min(1,(pinch.lastY-box.top)/Math.max(1,box.height)));
+     doubleTapTargetZoom=null;doubleTapBaseZoom=null;
+     ih.viewportManager.setZoom(pinch.targetZoom,{x:fx,y:fy});
+     const panDx=pinch.lastX-pinch.startX,panDy=pinch.lastY-pinch.startY;
+     if(Math.hypot(panDx,panDy)>2){
+       ih.container.scrollLeft=Math.max(0,ih.container.scrollLeft-panDx);
+       ih.container.scrollTop=Math.max(0,ih.container.scrollTop-panDy);
+     }
+     showZoomPill(pinch.targetZoom);
+     (window.parent as any).documentStudioHost?.toolsChanged?.();
+   }
+ }
  document.addEventListener('touchstart',e=>{
    const ih=input(),target=e.target as Element;
    if(!ih||!target.closest('#scroll-container')||target.closest('#studio-touch-layer'))return;
    if(e.touches.length===2&&!ih.isComposing&&!ih._iosComposing){
-     cancelPress();stopReadingMotion();readTap=null;
+     clearTimeout(doubleTapTimer);cancelPress();stopReadingMotion();readTap=null;hide();
      if(objectGesture){mouse('mouseup',objectGesture.x,objectGesture.y,document);objectGesture=null;}
-     pinch={distance:Math.max(1,distance(e.touches)),zoom:ih.viewportManager.getZoom()};
+     const sc=ih.container.querySelector('#scroll-content') as HTMLElement|null;
+     clearScrollContentTransform(sc);
+     const scBox=sc?.getBoundingClientRect();
+     const cx=(e.touches[0].clientX+e.touches[1].clientX)/2,cy=(e.touches[0].clientY+e.touches[1].clientY)/2;
+     const z=ih.viewportManager.getZoom();
+     pinch={distance:Math.max(1,distance(e.touches)),zoom:z,targetZoom:z,startX:cx,startY:cy,lastX:cx,lastY:cy,sc,scLeft:scBox?.left??0,scTop:scBox?.top??0,raf:0,committed:false};
+     showZoomPill(z);
      suppressUntil=Date.now()+10000;e.preventDefault();e.stopImmediatePropagation();
    }else if(pinch){e.preventDefault();e.stopImmediatePropagation();}
  },{passive:false,capture:true});
  document.addEventListener('touchmove',e=>{
    if(!pinch)return;e.preventDefault();e.stopImmediatePropagation();
-   const ih=input();if(!ih||e.touches.length!==2)return;
-   const box=ih.container.getBoundingClientRect(),x=(e.touches[0].clientX+e.touches[1].clientX)/2,y=(e.touches[0].clientY+e.touches[1].clientY)/2;
-   ih.viewportManager.setZoom(Math.max(.1,Math.min(5,pinch.zoom*distance(e.touches)/pinch.distance)),{x:(x-box.left)/box.width,y:(y-box.top)/box.height});
-   refresh();(window.parent as any).documentStudioHost?.toolsChanged?.();
+   const ih=input();if(!ih||e.touches.length!==2||pinch.committed)return;
+   pinch.lastX=(e.touches[0].clientX+e.touches[1].clientX)/2;
+   pinch.lastY=(e.touches[0].clientY+e.touches[1].clientY)/2;
+   pinch.targetZoom=Math.max(.1,Math.min(5,pinch.zoom*distance(e.touches)/pinch.distance));
+   showZoomPill(pinch.targetZoom);
+   if(pinch.sc){
+     if(!pinch.raf)pinch.raf=requestAnimationFrame(applyPinchPreview);
+   }else if(!pinch.raf){
+     pinch.raf=requestAnimationFrame(()=>{
+       if(!pinch)return;pinch.raf=0;
+       const box=ih.container.getBoundingClientRect();
+       ih.viewportManager.setZoom(pinch.targetZoom,{x:(pinch.lastX-box.left)/Math.max(1,box.width),y:(pinch.lastY-box.top)/Math.max(1,box.height)});
+     });
+   }
  },{passive:false,capture:true});
  for(const name of ['touchend','touchcancel'])document.addEventListener(name,(event:Event)=>{
    const e=event as TouchEvent;if(!pinch)return;e.preventDefault();e.stopImmediatePropagation();
+   const ih=input();
+   if(e.touches.length<2||name==='touchcancel')commitPinch(ih);
    if(!e.touches.length||name==='touchcancel'){pinch=null;suppressUntil=Date.now()+700;refresh();}
  },{passive:false,capture:true});
  document.addEventListener('touchstart',e=>{

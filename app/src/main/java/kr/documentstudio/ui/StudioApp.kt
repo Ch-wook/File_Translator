@@ -191,45 +191,59 @@ fun StudioApp(vm: EditorViewModel) {
             }) else if(!fullScreen || editing) {
                 val s=state.session!!
                 TopAppBar(modifier=Modifier.statusBarsPadding().height(48.dp).testTag("mobile-editor-header"),windowInsets=WindowInsets(0,0,0,0),expandedHeight=48.dp,
-                    title={Text(s.name,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)},
+                    title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        if(s.dirty) Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary,RoundedCornerShape(4.dp)))
+                        Text(s.name,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)
+                    }},
                     navigationIcon={ IconButton(onClick={if(state.presentation(s.id).allowsMutation) vm.readDocument() else vm.home()},enabled=!state.busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack,if(state.presentation(s.id).allowsMutation) "보기로" else "홈") } },actions={
                         if(editing) {
                         IconButton(onClick={vm.undo()},enabled=!state.busy && vm.canUndo(s.id)) { Icon(Icons.AutoMirrored.Filled.Undo,"실행 취소") }
                         IconButton(onClick={vm.redo()},enabled=!state.busy && vm.canRedo(s.id)) { Icon(Icons.AutoMirrored.Filled.Redo,"다시 실행") }
-                        IconButton(onClick=save,enabled=!state.busy && s.dirty) { Icon(Icons.Default.Save,"저장") }
+                        IconButton(onClick=save,enabled=!state.busy && s.dirty) { Icon(Icons.Default.Save,"저장",tint=if(!state.busy && s.dirty) MaterialTheme.colorScheme.primary else LocalContentColor.current) }
                         } else {
                             if(s.format !in DocumentRepository.visualFormats)IconButton(onClick={reader.search()},enabled=!state.busy) {Icon(Icons.Default.Search,"문서 검색")}
-                            IconButton(onClick={vm.beginEditing()},enabled=!state.busy && state.presentation(s.id)!=PresentationState.READ_ONLY,modifier=Modifier.testTag("edit-document")) {Icon(Icons.Default.Edit,"편집하기")}
+                            FilledTonalIconButton(onClick={vm.beginEditing()},enabled=!state.busy && state.presentation(s.id)!=PresentationState.READ_ONLY,modifier=Modifier.testTag("edit-document")) {Icon(Icons.Default.Edit,"편집하기")}
                         }
                         var menu by remember { mutableStateOf(false) }
                         IconButton(onClick={menu=true},enabled=!state.busy) { Icon(Icons.Default.MoreVert,"문서 메뉴") }
                         DropdownMenu(expanded=menu,onDismissRequest={menu=false}) {
+                            DropdownMenuItem(
+                                text={Text(if(s.dirty) "원본에 미저장 · 기기에 복구본 자동 보관" else "원본 파일에 저장됨",style=MaterialTheme.typography.labelMedium)},
+                                leadingIcon={Icon(if(s.dirty)Icons.Default.EditNote else Icons.Default.CheckCircle,null,Modifier.size(18.dp))},
+                                enabled=false,onClick={}
+                            )
+                            HorizontalDivider()
+                            Text("보기 · 모드",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(horizontal=16.dp,vertical=6.dp))
                             if(!editing && s.format !in DocumentRepository.visualFormats) {
-                                DropdownMenuItem(text={Text("전체 화면 보기")},onClick={menu=false;fullScreen=true})
-                                DropdownMenuItem(text={Text("보기 설정")},onClick={menu=false;reader.settings()})
+                                DropdownMenuItem(text={Text("전체 화면 보기")},leadingIcon={Icon(Icons.Default.Fullscreen,null,Modifier.size(20.dp))},onClick={menu=false;fullScreen=true})
+                                DropdownMenuItem(text={Text("보기 설정")},leadingIcon={Icon(Icons.Default.Tune,null,Modifier.size(20.dp))},onClick={menu=false;reader.settings()})
                             }
-                            DropdownMenuItem(text={Text("저장 복구")},onClick={menu=false;recoveryDialog=true})
-                            DropdownMenuItem(text={Text("파일 정보")},onClick={menu=false;info=true})
-                            DropdownMenuItem(text={Text(if(state.presentation(s.id).allowsMutation) "읽기 모드로 전환" else "편집하기")},enabled=state.presentation(s.id)!=PresentationState.READ_ONLY,onClick={menu=false;if(state.presentation(s.id).allowsMutation) vm.readDocument() else vm.beginEditing()})
-                            DropdownMenuItem(text={Text(if(s.dirty) "원본에 미저장 · 기기에 복구본 자동 보관" else "원본 파일에 저장됨")},enabled=false,onClick={})
-                            state.tabs.filter {it.id!=s.id}.forEach {other->DropdownMenuItem(text={Text(other.name,maxLines=1,overflow=TextOverflow.Ellipsis)},onClick={menu=false;selectTab(other.id)})}
-                            DropdownMenuItem(text={Text("새 문서")},onClick={menu=false;newDialog=true})
-                            DropdownMenuItem(text={Text("파일 열기")},onClick={menu=false;open.launch(arrayOf("*/*"))})
-                            if(s.format in DocumentRepository.visualFormats) DropdownMenuItem(text={Text("원본 문서 보기")},onClick={menu=false;openOffice(s.id)})
-                            DropdownMenuItem(text={Text(if(splitLeft==null) "두 문서 나란히 편집" else "분할 편집 끝내기")},enabled=splitLeft!=null || (state.tabs.count {it.format !in DocumentRepository.visualFormats}>=2 && s.format !in DocumentRepository.visualFormats),onClick={
+                            DropdownMenuItem(text={Text(if(state.presentation(s.id).allowsMutation) "읽기 모드로 전환" else "편집하기")},leadingIcon={Icon(if(state.presentation(s.id).allowsMutation)Icons.Default.Visibility else Icons.Default.Edit,null,Modifier.size(20.dp))},enabled=state.presentation(s.id)!=PresentationState.READ_ONLY,onClick={menu=false;if(state.presentation(s.id).allowsMutation) vm.readDocument() else vm.beginEditing()})
+                            if(s.format in DocumentRepository.visualFormats) DropdownMenuItem(text={Text("원본 문서 보기")},leadingIcon={Icon(Icons.Default.OpenInNew,null,Modifier.size(20.dp))},onClick={menu=false;openOffice(s.id)})
+                            DropdownMenuItem(text={Text("파일 정보")},leadingIcon={Icon(Icons.Default.Info,null,Modifier.size(20.dp))},onClick={menu=false;info=true})
+                            HorizontalDivider()
+                            Text("문서 · 전환",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(horizontal=16.dp,vertical=6.dp))
+                            state.tabs.filter {it.id!=s.id}.forEach {other->DropdownMenuItem(text={Text(other.name,maxLines=1,overflow=TextOverflow.Ellipsis)},leadingIcon={Icon(Icons.Default.Description,null,Modifier.size(18.dp))},onClick={menu=false;selectTab(other.id)})}
+                            DropdownMenuItem(text={Text("새 문서")},leadingIcon={Icon(Icons.Default.NoteAdd,null,Modifier.size(20.dp))},onClick={menu=false;newDialog=true})
+                            DropdownMenuItem(text={Text("파일 열기")},leadingIcon={Icon(Icons.Default.FolderOpen,null,Modifier.size(20.dp))},onClick={menu=false;open.launch(arrayOf("*/*"))})
+                            DropdownMenuItem(text={Text(if(splitLeft==null) "두 문서 나란히 편집" else "분할 편집 끝내기")},leadingIcon={Icon(Icons.Default.ViewWeek,null,Modifier.size(20.dp))},enabled=splitLeft!=null || (state.tabs.count {it.format !in DocumentRepository.visualFormats}>=2 && s.format !in DocumentRepository.visualFormats),onClick={
                                 menu=false
                                 if(splitLeft!=null) {splitLeft=null;splitRight=null}
                                 else {splitLeft=s.id;splitRight=state.tabs.last {it.id!=s.id && it.format !in DocumentRepository.visualFormats}.id}
                             })
-                            if(s.recoveryWarning!=null) DropdownMenuItem(text={Text("정밀 편집 복구본 보관 후 다시 시작")},onClick={menu=false;vm.archiveOfficeRecovery()})
-                            DropdownMenuItem(text={Text("파일 변환")},onClick={menu=false;vm.prepareConversion {id->context.startActivity(Intent(context,ConversionActivity::class.java).putExtra("sessionId",id))}})
-                            DropdownMenuItem(text={Text("다른 이름으로 저장")},onClick={menu=false;saveAs()})
-                            if(s.format !in EditorPolicy.visualFormats) DropdownMenuItem(text={Text("필기 포함 PDF 내보내기")},onClick={menu=false;pendingPdfId=s.id;pdf.launch(s.name.substringBeforeLast('.')+"-필기.pdf")})
-                            DropdownMenuItem(text={Text("문서·필기 암호화 백업")},onClick={menu=false;encryptedDialogId=s.id})
-                            DropdownMenuItem(text={Text("문서·필기 복구 ZIP 백업")},onClick={menu=false;pendingBackupId=s.id;backup.launch(s.name.substringBeforeLast('.')+"-백업.zip")})
-                            DropdownMenuItem(text={Text("탭 닫기 (복구본 보존)")},onClick={menu=false;vm.close(s.id)})
-                            if(s.format !in EditorPolicy.visualFormats) DropdownMenuItem(text={Text("본문·필기 인쇄")},onClick={menu=false;vm.print(context)})
-                            DropdownMenuItem(text={Text("설정")},onClick={menu=false;settingsDialog=true})
+                            DropdownMenuItem(text={Text("파일 변환")},leadingIcon={Icon(Icons.Default.Transform,null,Modifier.size(20.dp))},onClick={menu=false;vm.prepareConversion {id->context.startActivity(Intent(context,ConversionActivity::class.java).putExtra("sessionId",id))}})
+                            HorizontalDivider()
+                            Text("저장 · 백업 · 복구",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(horizontal=16.dp,vertical=6.dp))
+                            DropdownMenuItem(text={Text("다른 이름으로 저장")},leadingIcon={Icon(Icons.Default.SaveAs,null,Modifier.size(20.dp))},onClick={menu=false;saveAs()})
+                            if(s.format !in EditorPolicy.visualFormats) DropdownMenuItem(text={Text("필기 포함 PDF 내보내기")},leadingIcon={Icon(Icons.Default.PictureAsPdf,null,Modifier.size(20.dp))},onClick={menu=false;pendingPdfId=s.id;pdf.launch(s.name.substringBeforeLast('.')+"-필기.pdf")})
+                            DropdownMenuItem(text={Text("문서·필기 암호화 백업")},leadingIcon={Icon(Icons.Default.Lock,null,Modifier.size(20.dp))},onClick={menu=false;encryptedDialogId=s.id})
+                            DropdownMenuItem(text={Text("문서·필기 복구 ZIP 백업")},leadingIcon={Icon(Icons.Default.FolderZip,null,Modifier.size(20.dp))},onClick={menu=false;pendingBackupId=s.id;backup.launch(s.name.substringBeforeLast('.')+"-백업.zip")})
+                            DropdownMenuItem(text={Text("저장 복구")},leadingIcon={Icon(Icons.Default.Restore,null,Modifier.size(20.dp))},onClick={menu=false;recoveryDialog=true})
+                            if(s.recoveryWarning!=null) DropdownMenuItem(text={Text("정밀 편집 복구본 보관 후 다시 시작")},leadingIcon={Icon(Icons.Default.History,null,Modifier.size(20.dp))},onClick={menu=false;vm.archiveOfficeRecovery()})
+                            HorizontalDivider()
+                            if(s.format !in EditorPolicy.visualFormats) DropdownMenuItem(text={Text("본문·필기 인쇄")},leadingIcon={Icon(Icons.Default.Print,null,Modifier.size(20.dp))},onClick={menu=false;vm.print(context)})
+                            DropdownMenuItem(text={Text("설정")},leadingIcon={Icon(Icons.Default.Settings,null,Modifier.size(20.dp))},onClick={menu=false;settingsDialog=true})
+                            DropdownMenuItem(text={Text("탭 닫기 (복구본 보존)")},leadingIcon={Icon(Icons.Default.Close,null,Modifier.size(20.dp))},onClick={menu=false;vm.close(s.id)})
                         }
                     })
             }
@@ -260,9 +274,21 @@ fun StudioApp(vm: EditorViewModel) {
                     } else EditorPane(state.session!!,state,vm,openOffice,false,Modifier.weight(1f).fillMaxWidth(),reader=reader)
                 }
             }
-            if(fullScreen && !editing && state.session!=null) Popup(alignment=Alignment.TopEnd,
+            if(fullScreen && !editing && state.session!=null) Popup(alignment=Alignment.BottomEnd,
                 properties=PopupProperties(focusable=false,dismissOnBackPress=false,dismissOnClickOutside=false)) {
-                IconButton({fullScreen=false},Modifier.padding(8.dp).background(MaterialTheme.colorScheme.surface.copy(alpha=.95f),RoundedCornerShape(8.dp))) {Icon(Icons.Default.MoreVert,"메뉴 표시")}
+                Surface(
+                    onClick={fullScreen=false},
+                    modifier=Modifier.navigationBarsPadding().padding(end=14.dp,bottom=18.dp).heightIn(min=48.dp).semantics {contentDescription="메뉴 표시"},
+                    shape=RoundedCornerShape(24.dp),
+                    color=MaterialTheme.colorScheme.surface.copy(alpha=.94f),
+                    shadowElevation=4.dp,
+                    border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(Modifier.padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.FullscreenExit,null,Modifier.size(20.dp),tint=MaterialTheme.colorScheme.primary)
+                        Text("메뉴",style=MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
             SnackbarHost(snackbar,Modifier.align(Alignment.TopCenter).padding(horizontal=8.dp,vertical=6.dp))
             }

@@ -10,13 +10,23 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
@@ -26,6 +36,8 @@ import kr.documentstudio.DocumentActions
 import kr.documentstudio.core.DocumentChange
 import kr.documentstudio.data.*
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 class PdfEditorController {
     var readPosition: (() -> Pair<Int,Int>)?=null
@@ -57,7 +69,9 @@ class PdfObjectCanvas(context: Context): FrameLayout(context) {
     var selection: Any?=null;private set
     var onSelection: (Any?)->Unit={}
     var onScale: (Float)->Unit={}
+    var onScaleStart: (() -> Unit)?=null
     var onScaleAt: ((Float,Float,Float)->Unit)?=null
+    var onScaleEnd: (() -> Unit)?=null
     var onDoubleTapAt: ((Float,Float)->Unit)?=null
     private var doubleTapZooming=false
     private val tapDetector=android.view.GestureDetector(context,object: android.view.GestureDetector.SimpleOnGestureListener(){
@@ -65,15 +79,17 @@ class PdfObjectCanvas(context: Context): FrameLayout(context) {
         override fun onDoubleTap(e: MotionEvent): Boolean {if(editable)return false;doubleTapZooming=true;onDoubleTapAt?.invoke(e.x,e.y);return true}
     })
     private var scaling=false
+    private var scaleEnded=true
     private val scaleDetector=android.view.ScaleGestureDetector(context,object: android.view.ScaleGestureDetector.SimpleOnScaleGestureListener(){
-        override fun onScaleBegin(detector: android.view.ScaleGestureDetector): Boolean {scaling=true;return true}
+        override fun onScaleBegin(detector: android.view.ScaleGestureDetector): Boolean {scaling=true;scaleEnded=false;onScaleStart?.invoke();return true}
         override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {onScaleAt?.invoke(detector.scaleFactor,detector.focusX,detector.focusY) ?: onScale(detector.scaleFactor);return true}
+        override fun onScaleEnd(detector: android.view.ScaleGestureDetector) {if(!scaleEnded){scaleEnded=true;onScaleEnd?.invoke()}}
     })
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         scaleDetector.onTouchEvent(event)
         if(!editable)tapDetector.onTouchEvent(event)
         if(doubleTapZooming){if(event.actionMasked==MotionEvent.ACTION_UP || event.actionMasked==MotionEvent.ACTION_CANCEL)doubleTapZooming=false;return true}
-        if(event.pointerCount>1 || scaling) {parent?.requestDisallowInterceptTouchEvent(true);if(event.actionMasked==MotionEvent.ACTION_UP || event.actionMasked==MotionEvent.ACTION_CANCEL){scaling=false;parent?.requestDisallowInterceptTouchEvent(false)};return true}
+        if(event.pointerCount>1 || scaling) {parent?.requestDisallowInterceptTouchEvent(true);if(event.actionMasked==MotionEvent.ACTION_UP || event.actionMasked==MotionEvent.ACTION_CANCEL){scaling=false;if(!scaleEnded){scaleEnded=true;onScaleEnd?.invoke()};parent?.requestDisallowInterceptTouchEvent(false)};return true}
         // Retain the first DOWN so the scale detector receives POINTER_DOWN/MOVE.
         // Parents may still intercept ordinary one-finger scrolling.
         return super.dispatchTouchEvent(event) || (!editable && event.actionMasked==MotionEvent.ACTION_DOWN)
@@ -202,6 +218,17 @@ fun PdfCanvasEditor(s: Session,page: Int,vm: DocumentActions,busy: Boolean,readO
     var previewJob by remember {mutableStateOf<Job?>(null)}
     var previewRevision by remember {mutableIntStateOf(0)}
     var zoom by rememberSaveable {mutableFloatStateOf(initialZoom.coerceIn(.25f,3f))}
+    var liveScale by remember(s.id,page) {mutableFloatStateOf(1f)}
+    var liveTranslation by remember(s.id,page) {mutableStateOf(Offset.Zero)}
+    var isPinching by remember(s.id,page) {mutableStateOf(false)}
+    var zoomBadgeVisible by remember(s.id,page) {mutableStateOf(false)}
+    var zoomAnimJob by remember(s.id,page) {mutableStateOf<Job?>(null)}
+    var zoomBadgeJob by remember(s.id,page) {mutableStateOf<Job?>(null)}
+    fun showZoomBadge() {
+        zoomBadgeVisible=true
+        zoomBadgeJob?.cancel()
+        zoomBadgeJob=scope.launch {delay(900);zoomBadgeVisible=false}
+    }
     val zoomChanged by rememberUpdatedState(onZoomChanged)
     LaunchedEffect(zoom){zoomChanged(zoom)}
     val requestedRaster=PdfRasterBudget.requestedWidth((viewportPixels-with(density){24.dp.roundToPx()}).coerceAtLeast(1),zoom)
@@ -240,10 +267,10 @@ fun PdfCanvasEditor(s: Session,page: Int,vm: DocumentActions,busy: Boolean,readO
         catch(e: CancellationException) {throw e}
         catch(e: Exception) {failure=e.message ?: "페이지 편집 결과를 표시하지 못했습니다."}
     }
-    LaunchedEffect(bitmap,readOnly,requestedRaster,s.base,page,s.edits.values,s.edits.strokes) {
+    LaunchedEffect(bitmap,readOnly,requestedRaster,isPinching,s.base,page,s.edits.values,s.edits.strokes) {
         // Zoom only rerenders the clean native page. It never reparses text/images or
         // serializes pending edits. Edited scenes keep the existing preview until saved.
-        if(readOnly && bitmap!=null && s.edits.values.isEmpty() && s.edits.strokes.isEmpty() && renderedRaster!=requestedRaster) {
+        if(!isPinching && readOnly && bitmap!=null && s.edits.values.isEmpty() && s.edits.strokes.isEmpty() && renderedRaster!=requestedRaster) {
             delay(180)
             var produced: Bitmap?=null
             try {
@@ -286,7 +313,7 @@ fun PdfCanvasEditor(s: Session,page: Int,vm: DocumentActions,busy: Boolean,readO
     }
     Column(Modifier.fillMaxSize().testTag("pdf-direct-editor")) {
         SideEffect {
-            controller?.selected=selected;controller?.zoom=zoom;controller?.setZoom={zoom=it.coerceIn(.25f,3f)}
+            controller?.selected=selected;controller?.zoom=zoom;controller?.setZoom={zoomAnimJob?.cancel();zoom=it.coerceIn(.25f,3f);showZoomBadge()}
             controller?.apply={canvas?.clearSelection()}
             controller?.cancel={
                 val text=selected as? PdfBodyRun
@@ -298,29 +325,141 @@ fun PdfCanvasEditor(s: Session,page: Int,vm: DocumentActions,busy: Boolean,readO
         failure?.let {Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(8.dp))}
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().then(Modifier.onSizeChanged {viewportPixels=it.width})) {
             val pageWidth=(maxWidth-24.dp).coerceAtLeast(1.dp)
+            val padPx=with(density){12.dp.toPx()}
+            val viewportCenter=Offset(with(density){maxWidth.toPx()}/2f,with(density){maxHeight.toPx()}/2f)
             val image=bitmap
-            SideEffect {controller?.fitPage={if(image!=null)zoom=minOf(1f,(maxHeight.value-24).coerceAtLeast(1f)/(pageWidth.value*image.height/image.width)).coerceIn(.25f,3f)}}
+            SideEffect {controller?.fitPage={if(image!=null){zoomAnimJob?.cancel();zoom=minOf(1f,(maxHeight.value-24).coerceAtLeast(1f)/(pageWidth.value*image.height/image.width)).coerceIn(.25f,3f);showZoomBadge()}}}
+            fun zoomAtViewport(target: Float,oldFocus: Offset,newFocus: Offset) {
+                val next=target.coerceIn(.25f,3f);val ratio=next/zoom
+                val canvasX=(oldFocus.x-padPx+horizontalPosition.value).coerceAtLeast(0f)
+                val canvasY=(oldFocus.y-padPx+verticalPosition.value).coerceAtLeast(0f)
+                val sx=(horizontalPosition.value+canvasX*(ratio-1)-(newFocus.x-oldFocus.x)).toInt().coerceAtLeast(0)
+                val sy=(verticalPosition.value+canvasY*(ratio-1)-(newFocus.y-oldFocus.y)).toInt().coerceAtLeast(0)
+                zoom=next
+                scope.launch {withFrameNanos{};horizontalPosition.scrollTo(sx);verticalPosition.scrollTo(sy)}
+            }
+            val commitPinchZoom by rememberUpdatedState<(Float,Offset,Offset)->Unit>(::zoomAtViewport)
+            val currentZoomValue by rememberUpdatedState(zoom)
             if(image==null) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {if(failure==null) CircularProgressIndicator() else Text("페이지를 편집 가능한 상태로 표시하지 못했습니다.")}
-            else Box(Modifier.fillMaxSize().verticalScroll(verticalPosition).horizontalScroll(horizontalPosition).padding(12.dp)) {
-                AndroidView(factory={context->PdfObjectCanvas(context).also {canvas=it}},update={view->
-                    view.bitmap=image;view.page=page;
-                    fun zoomAt(target: Float,x: Float,y: Float) {
-                        val next=target.coerceIn(.25f,3f);val ratio=next/zoom
-                        val sx=(horizontalPosition.value+x*(ratio-1)).toInt().coerceAtLeast(0)
-                        val sy=(verticalPosition.value+y*(ratio-1)).toInt().coerceAtLeast(0)
-                        zoom=next
-                        scope.launch {withFrameNanos{};horizontalPosition.scrollTo(sx);verticalPosition.scrollTo(sy)}
+            else Box(Modifier.fillMaxSize().pointerInput(s.id,page,busy) {
+                if(busy) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed=false,pass=PointerEventPass.Initial)
+                    var activePinch=false
+                    var startZoom=1f
+                    var anchorFocus=Offset.Zero
+                    var currentFocus=Offset.Zero
+                    var scale=1f
+                    fun commit() {
+                        if(!activePinch) return
+                        activePinch=false
+                        val finalZoom=(startZoom*scale).coerceIn(.25f,3f)
+                        commitPinchZoom(finalZoom,anchorFocus,currentFocus)
+                        liveScale=1f
+                        liveTranslation=Offset.Zero
+                        isPinching=false
+                        showZoomBadge()
                     }
-                    view.onScaleAt={factor,x,y->zoomAt(zoom*factor,x,y)}
-                    view.onDoubleTapAt={x,y->zoomAt(if(zoom<1.8f)2f else 1f,x,y)}
-                    view.onScale={factor->zoom=(zoom*factor).coerceIn(.25f,3f)};view.editable=!busy && !readOnly;view.textRuns=runs;view.images=images;view.onSelection={selected=it}
-                    (view.selection as? PdfBodyRun)?.let {run->
-                        val pending=s.edits.values[PdfTextEdits.key(page,run.id)]
-                        val value=pending?.let {org.json.JSONObject(it).getString("text")} ?: runs.firstOrNull {it.id==run.id}?.text
-                        if(value!=null) view.syncInput(value)
+                    try {
+                        do {
+                            val event=awaitPointerEvent(PointerEventPass.Initial)
+                            if(event.changes.count {it.pressed}>=2) {
+                                val centroid=event.calculateCentroid()
+                                val prevCentroid=event.calculateCentroid(useCurrent=false)
+                                val validCentroid=centroid.x.isFinite() && centroid.y.isFinite()
+                                val factor=event.calculateZoom().takeIf {it.isFinite() && it>0f} ?: 1f
+                                if(!activePinch) {
+                                    zoomAnimJob?.cancel()
+                                    activePinch=true
+                                    isPinching=true
+                                    startZoom=currentZoomValue
+                                    anchorFocus=if(prevCentroid.x.isFinite() && prevCentroid.y.isFinite()) prevCentroid else if(validCentroid) centroid else viewportCenter
+                                    currentFocus=if(validCentroid) centroid else anchorFocus
+                                    scale=factor.coerceIn(.25f/startZoom,3f/startZoom)
+                                } else {
+                                    scale=(scale*factor).coerceIn(.25f/startZoom,3f/startZoom)
+                                    if(validCentroid) currentFocus=centroid
+                                }
+                                liveScale=scale
+                                liveTranslation=Offset(
+                                    currentFocus.x-anchorFocus.x*scale,
+                                    currentFocus.y-anchorFocus.y*scale
+                                )
+                                showZoomBadge()
+                                event.changes.forEach {it.consume()}
+                            } else if(activePinch) {
+                                commit()
+                            }
+                        } while(event.changes.any {it.pressed})
+                    } finally {
+                        commit()
                     }
-                    view.onPreview={preview(it)};view.onCancelPreview={resetPreview()};view.onCommit={if(!readOnly && !busy && it.type!="pdf.replaceText") {previewJob?.cancel();previewRevision++;vm.change(it)}};view.invalidate()
-                },modifier=Modifier.width(pageWidth*zoom).aspectRatio(image.width.toFloat()/image.height))
+                }
+            }) {
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    transformOrigin=TransformOrigin(0f,0f)
+                    scaleX=liveScale
+                    scaleY=liveScale
+                    translationX=liveTranslation.x
+                    translationY=liveTranslation.y
+                }.verticalScroll(verticalPosition).horizontalScroll(horizontalPosition).padding(12.dp)) {
+                    AndroidView(factory={context->PdfObjectCanvas(context).also {canvas=it}},update={view->
+                        view.bitmap=image;view.page=page
+                        view.onScaleStart=null
+                        view.onScaleAt=null
+                        view.onScaleEnd=null
+                        view.onDoubleTapAt={x,y->
+                            val target=if(zoom<1.8f) 2f else 1f
+                            val start=zoom
+                            val vx=x+padPx-horizontalPosition.value
+                            val vy=y+padPx-verticalPosition.value
+                            if(abs(target-start)>=0.005f) {
+                                zoomAnimJob?.cancel()
+                                zoomAnimJob=scope.launch {
+                                    isPinching=true
+                                    showZoomBadge()
+                                    val anim=Animatable(1f)
+                                    try {
+                                        anim.animateTo(target/start,tween(160,easing=FastOutSlowInEasing)) {
+                                            liveScale=value
+                                            liveTranslation=Offset(vx-vx*value,vy-vy*value)
+                                        }
+                                        val focus=Offset(vx,vy)
+                                        zoomAtViewport(target,focus,focus)
+                                    } finally {
+                                        liveScale=1f
+                                        liveTranslation=Offset.Zero
+                                        isPinching=false
+                                        showZoomBadge()
+                                    }
+                                }
+                            }
+                        }
+                        view.onScale={factor->zoom=(zoom*factor).coerceIn(.25f,3f)};view.editable=!busy && !readOnly;view.textRuns=runs;view.images=images;view.onSelection={selected=it}
+                        (view.selection as? PdfBodyRun)?.let {run->
+                            val pending=s.edits.values[PdfTextEdits.key(page,run.id)]
+                            val value=pending?.let {org.json.JSONObject(it).getString("text")} ?: runs.firstOrNull {it.id==run.id}?.text
+                            if(value!=null) view.syncInput(value)
+                        }
+                        view.onPreview={preview(it)};view.onCancelPreview={resetPreview()};view.onCommit={if(!readOnly && !busy && it.type!="pdf.replaceText") {previewJob?.cancel();previewRevision++;vm.change(it)}};view.invalidate()
+                    },modifier=Modifier.width(pageWidth*zoom).aspectRatio(image.width.toFloat()/image.height))
+                }
+                if(zoomBadgeVisible) {
+                    val displayPct=((zoom*liveScale).coerceIn(.25f,3f)*100f).roundToInt()
+                    Surface(
+                        modifier=Modifier.align(Alignment.TopCenter).padding(top=10.dp),
+                        shape=RoundedCornerShape(18.dp),
+                        color=MaterialTheme.colorScheme.inverseSurface.copy(alpha=.88f),
+                        shadowElevation=2.dp
+                    ) {
+                        Text(
+                            "배율 $displayPct%",
+                            color=MaterialTheme.colorScheme.inverseOnSurface,
+                            style=MaterialTheme.typography.labelMedium,
+                            modifier=Modifier.padding(horizontal=12.dp,vertical=5.dp)
+                        )
+                    }
+                }
             }
         }
     }
