@@ -69,14 +69,15 @@ export function installStudioTouch(getInput:()=>any,eventBus:any) {
      points.forEach((p,j)=>{const b=handles[j];if(!p||p.y<box.top||p.y>box.bottom){b.style.display='none';return;}
        b.style.display='block';b.style.left=(Math.min(innerWidth-22,Math.max(22,p.x))-22)+'px';b.style.top=(p.y-3)+'px';
      });
-     const p0=points[0],p1=points[1]||p0;
+     const p0=points[0];
      if(p0&&p0.y>=box.top&&p0.y<=box.bottom&&!drag){
+       const p1=points[1]??p0;
        menu.style.display='flex';
        const menuW=menu.offsetWidth||Math.min(innerWidth-16,320);
-       const centerX=((p0.x+(p1?p1.x:p0.x))/2);
+       const centerX=(p0.x+p1.x)/2;
        const left=Math.max(8,Math.min(innerWidth-menuW-8,centerX-menuW/2));
        const aboveY=p0.y-72;
-       const belowY=Math.min(box.bottom-54,(p1?p1.y:p0.y)+24);
+       const belowY=Math.min(box.bottom-54,p1.y+24);
        const top=aboveY>=box.top+6?aboveY:Math.max(box.top+6,belowY);
        menu.style.left=Math.round(left)+'px';
        menu.style.top=Math.round(top)+'px';
