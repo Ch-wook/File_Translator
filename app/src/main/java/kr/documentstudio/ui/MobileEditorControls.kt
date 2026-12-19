@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,12 +16,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kr.documentstudio.core.MarkdownEditing
@@ -34,28 +37,143 @@ class ReaderActions {
 data class MobileDockItem(val title: String,val icon: ImageVector)
 data class QuickEditAction(val label: String,val description: String,val active: Boolean=false,val onClick: ()->Unit)
 
+/** Apple iPhone Pages/Notes style grouped inspector card. */
+@Composable
+fun IosInspectorCard(title: String?=null,content: @Composable ColumnScope.()->Unit) {
+    Column(Modifier.fillMaxWidth().padding(bottom=8.dp)) {
+        if(title!=null) {
+            Text(
+                title,
+                style=MaterialTheme.typography.labelSmall,
+                fontWeight=FontWeight.SemiBold,
+                color=MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier=Modifier.padding(start=8.dp,bottom=4.dp)
+            )
+        }
+        Surface(
+            shape=RoundedCornerShape(13.dp),
+            color=MaterialTheme.colorScheme.surface,
+            tonalElevation=0.dp,
+            shadowElevation=0.dp,
+            modifier=Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(6.dp),content=content)
+        }
+    }
+}
+
+/** Apple iOS segmented pill bar for formatting & quick choices. */
+@Composable
+fun IosSegmentedBar(items: List<Pair<String,()->Unit>>,selected: String?=null,enabled: Boolean=true) {
+    Surface(
+        shape=RoundedCornerShape(10.dp),
+        color=MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier=Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.fillMaxWidth().padding(3.dp),horizontalArrangement=Arrangement.spacedBy(2.dp),verticalAlignment=Alignment.CenterVertically) {
+            items.forEach {(label,onClick)->
+                val isSelected=selected==label
+                Surface(
+                    onClick=onClick,
+                    enabled=enabled,
+                    shape=RoundedCornerShape(8.dp),
+                    color=if(isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    shadowElevation=if(isSelected) 1.dp else 0.dp,
+                    modifier=Modifier.weight(1f).heightIn(min=36.dp).focusProperties {canFocus=false}
+                ) {
+                    Box(Modifier.padding(horizontal=4.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
+                        Text(
+                            label,
+                            style=MaterialTheme.typography.labelMedium,
+                            fontWeight=if(isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color=if(isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            maxLines=1,
+                            overflow=TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Single-row horizontal scrollable iOS pill strip for sizes, presets, and headings. */
+@Composable
+fun IosPillStrip(items: List<Pair<String,()->Unit>>,selected: String?=null,enabled: Boolean=true) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
+        items.forEach {(label,onClick)->
+            val isSelected=selected==label
+            Surface(
+                onClick=onClick,
+                enabled=enabled,
+                shape=RoundedCornerShape(18.dp),
+                color=if(isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                modifier=Modifier.heightIn(min=36.dp).defaultMinSize(minWidth=44.dp).focusProperties {canFocus=false}
+            ) {
+                Box(Modifier.padding(horizontal=12.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
+                    Text(
+                        label,
+                        style=MaterialTheme.typography.labelMedium,
+                        fontWeight=if(isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        color=if(isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        maxLines=1
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Authentic iPhone Settings-style toggle row. */
+@Composable
+fun IosToggleRow(label: String,checked: Boolean,onCheckedChange: (Boolean)->Unit,switchModifier: Modifier=Modifier) {
+    Row(Modifier.fillMaxWidth().heightIn(min=42.dp).padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
+        Text(label,style=MaterialTheme.typography.bodyMedium,modifier=Modifier.weight(1f))
+        Switch(checked=checked,onCheckedChange=onCheckedChange,modifier=switchModifier.focusProperties {canFocus=false})
+    }
+}
+
+/** Authentic iPhone Pages/Settings disclosure row with right chevron. */
+@Composable
+fun IosDisclosureRow(label: String,enabled: Boolean=true,onClick: ()->Unit) {
+    Surface(
+        onClick=onClick,
+        enabled=enabled,
+        shape=RoundedCornerShape(10.dp),
+        color=MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier=Modifier.fillMaxWidth().heightIn(min=44.dp).focusProperties {canFocus=false}
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text(label,style=MaterialTheme.typography.bodyMedium,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+            Icon(Icons.Default.ChevronRight,null,Modifier.size(20.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** iPhone Notes/Pages-style keyboard accessory bar with tactile pill keys. */
 @Composable
 fun QuickEditBar(items: List<QuickEditAction>,enabled: Boolean) {
-    Surface(color=MaterialTheme.colorScheme.surfaceContainerLow,tonalElevation=1.dp) {
+    Surface(color=MaterialTheme.colorScheme.surfaceContainer) {
         Column {
-            HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))
+            HorizontalDivider(thickness=0.5.dp,color=MaterialTheme.colorScheme.outlineVariant)
             Row(
-                Modifier.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()).padding(horizontal=6.dp).testTag("quick-edit-bar"),
+                Modifier.fillMaxWidth().height(42.dp).horizontalScroll(rememberScrollState()).padding(horizontal=8.dp).testTag("quick-edit-bar"),
                 verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(4.dp)
+                horizontalArrangement=Arrangement.spacedBy(6.dp)
             ) {
                 items.forEach {action->
-                    val container=if(action.active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                    val content=if(action.active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    val container=if(action.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+                    val content=if(action.active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     Surface(
                         onClick=action.onClick,
                         enabled=enabled,
                         shape=RoundedCornerShape(8.dp),
                         color=container,
+                        shadowElevation=1.dp,
                         modifier=Modifier.height(32.dp).defaultMinSize(minWidth=36.dp).focusProperties {canFocus=false}.semantics {contentDescription=action.description}
                     ) {
                         Box(Modifier.padding(horizontal=10.dp),contentAlignment=Alignment.Center) {
-                            Text(action.label,style=MaterialTheme.typography.labelMedium,fontWeight=if(action.active) FontWeight.SemiBold else FontWeight.Medium,color=content,maxLines=1)
+                            Text(action.label,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.SemiBold,color=content,maxLines=1)
                         }
                     }
                 }
@@ -66,26 +184,26 @@ fun QuickEditBar(items: List<QuickEditAction>,enabled: Boolean) {
 
 @Composable
 fun MobileEditorDock(items: List<MobileDockItem>,selected: String?,enabled: Boolean,onSelect: (String)->Unit) {
-    Surface(tonalElevation=2.dp) {
+    Surface(color=MaterialTheme.colorScheme.surface,tonalElevation=1.dp) {
         Column {
-            HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))
-            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal=2.dp).testTag("mobile-editor-dock"),verticalAlignment=Alignment.CenterVertically) {
+            HorizontalDivider(thickness=0.5.dp,color=MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal=6.dp).testTag("mobile-editor-dock"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
                 items.forEach {item->
                     val isSelected=selected==item.title
                     TextButton(
                         onClick={onSelect(item.title)},
                         enabled=enabled,
-                        modifier=Modifier.weight(1f).height(42.dp).padding(horizontal=1.dp).focusProperties {canFocus=false},
+                        modifier=Modifier.weight(1f).height(40.dp).focusProperties {canFocus=false},
                         shape=RoundedCornerShape(10.dp),
                         contentPadding=PaddingValues(horizontal=4.dp,vertical=2.dp),
                         colors=ButtonDefaults.textButtonColors(
-                            containerColor=if(isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha=.65f) else androidx.compose.ui.graphics.Color.Transparent,
+                            containerColor=if(isSelected) MaterialTheme.colorScheme.primary.copy(alpha=.13f) else Color.Transparent,
                             contentColor=if(isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                     ) {
                         Icon(item.icon,null,Modifier.size(18.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text(item.title,style=MaterialTheme.typography.labelSmall,fontWeight=if(isSelected) FontWeight.SemiBold else FontWeight.Normal,maxLines=1)
+                        Text(item.title,style=MaterialTheme.typography.labelSmall,fontWeight=if(isSelected) FontWeight.SemiBold else FontWeight.Medium,maxLines=1)
                     }
                 }
             }
@@ -95,9 +213,10 @@ fun MobileEditorDock(items: List<MobileDockItem>,selected: String?,enabled: Bool
 @Composable
 fun MobileEditorSheet(title: String,maxHeight: Dp,onClose: ()->Unit,content: @Composable ColumnScope.()->Unit) {
     Surface(
-        tonalElevation=2.dp,
-        shadowElevation=6.dp,
-        shape=RoundedCornerShape(topStart=16.dp,topEnd=16.dp),
+        color=MaterialTheme.colorScheme.background,
+        tonalElevation=0.dp,
+        shadowElevation=10.dp,
+        shape=RoundedCornerShape(topStart=20.dp,topEnd=20.dp),
         modifier=Modifier.fillMaxWidth().heightIn(max=maxHeight).testTag("mobile-editor-sheet")
     ) {
         Column {
@@ -105,14 +224,18 @@ fun MobileEditorSheet(title: String,maxHeight: Dp,onClose: ()->Unit,content: @Co
             Column(Modifier.fillMaxWidth().pointerInput(onClose) {
                 detectVerticalDragGestures(onDragStart={drag=0f},onDragEnd={if(drag>45.dp.toPx())onClose()},onVerticalDrag={change,amount->drag+=amount;change.consume()})
             },horizontalAlignment=Alignment.CenterHorizontally) {
-                Box(Modifier.padding(top=6.dp).width(34.dp).height(4.dp).background(MaterialTheme.colorScheme.outlineVariant,RoundedCornerShape(2.dp)))
-                Row(Modifier.fillMaxWidth().height(36.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text(title,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f).padding(horizontal=14.dp))
-                    IconButton(onClose,Modifier.size(44.dp).focusProperties {canFocus=false}) {Icon(Icons.Default.KeyboardArrowDown,"설정 닫기")}
+                Box(Modifier.padding(top=7.dp).width(36.dp).height(4.dp).background(MaterialTheme.colorScheme.outlineVariant,RoundedCornerShape(2.dp)))
+                Row(Modifier.fillMaxWidth().height(40.dp).padding(start=16.dp,end=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text(title,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                    IconButton(onClose,Modifier.size(44.dp).focusProperties {canFocus=false}) {
+                        Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh,CircleShape),contentAlignment=Alignment.Center) {
+                            Icon(Icons.Default.KeyboardArrowDown,"설정 닫기",Modifier.size(20.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
-            HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=6.dp),content=content)
+            HorizontalDivider(thickness=0.5.dp,color=MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=8.dp),content=content)
         }
     }
 }

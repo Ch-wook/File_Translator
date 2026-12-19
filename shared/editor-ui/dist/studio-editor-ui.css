@@ -1,53 +1,81 @@
-[data-studio-ui]{--studio-accent:#2858a5;--studio-line:#dfe5ed;--studio-ink:#26364a;--studio-paper:#fff}
-.studio-ui-header{display:flex!important;align-items:center;gap:0;height:48px;min-height:48px;max-height:48px;padding:0 4px;box-sizing:border-box;flex:none;background:var(--studio-paper);border-bottom:1px solid var(--studio-line);color:var(--studio-ink)}
-.studio-ui-header strong,.studio-ui-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px system-ui,sans-serif;padding:0 4px}
-.studio-ui-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;margin:0;border:0;background:transparent;border-radius:8px;color:inherit;flex:none;touch-action:manipulation;cursor:pointer}
-.studio-ui-icon:disabled,.studio-ui-dock button:disabled{opacity:.35;cursor:default}.studio-ui-icon[aria-pressed=true]{background:#e7effb;color:var(--studio-accent)}
-.studio-ui-dock{display:flex;align-items:center;justify-content:space-around;gap:0;min-height:48px;height:48px;max-height:48px;flex:none;overflow-x:auto;overflow-y:hidden;background:var(--studio-paper);border-top:1px solid var(--studio-line);padding:0 2px;box-sizing:border-box;scrollbar-width:none}
-.studio-ui-dock button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:56px;min-height:44px;height:44px;padding:0 5px;border:0;border-radius:7px;background:transparent;color:var(--studio-ink);font:500 11px system-ui,sans-serif;white-space:nowrap;touch-action:manipulation}
-.studio-ui-dock button svg{width:20px;height:20px;flex:none}.studio-ui-dock button[aria-selected=true]{color:var(--studio-accent);background:#eaf0fa}
-.studio-ui-sheet{position:relative;flex:none;box-sizing:border-box;max-height:min(38vh,300px);overflow-y:auto;overscroll-behavior:contain;background:var(--studio-paper);border-top:1px solid var(--studio-line);border-radius:14px 14px 0 0;box-shadow:0 -3px 12px #24364a0c;color:var(--studio-ink);font:13px system-ui,sans-serif}
-.studio-ui-sheet-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;min-height:40px;background:var(--studio-paper);border-bottom:1px solid var(--studio-line);touch-action:none}
-.studio-ui-sheet-head strong{flex:1;min-width:0;padding:8px 12px;font-size:13px}.studio-ui-sheet-head strong:before{content:'';display:inline-block;width:24px;height:3px;border-radius:3px;background:#bdc7d5;margin:0 8px 3px 0}
-.studio-ui-sheet-head button{width:44px;height:40px;min-height:40px}.studio-ui-sheet [hidden],[data-studio-ui] [hidden]{display:none!important}
-.studio-ui-popup{position:fixed;z-index:20000;top:50px;right:6px;width:min(288px,calc(100vw - 12px));max-height:70vh;overflow:auto;overscroll-behavior:contain;background:var(--studio-paper);color:var(--studio-ink);border:1px solid var(--studio-line);border-radius:14px;box-shadow:0 8px 28px #14243c33;padding:6px;font:13px system-ui,sans-serif}
-.studio-ui-popup-heading{font:600 11px system-ui,sans-serif;color:var(--studio-accent);padding:8px 12px 3px;letter-spacing:.01em}
-.studio-ui-popup button{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;padding:7px 12px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:start;font:inherit}
-.studio-ui-popup button:hover,.studio-ui-popup button:active{background:#eef3f9}.studio-ui-popup button:disabled{opacity:.45}.studio-ui-popup hr{border:0;border-top:1px solid var(--studio-line);margin:5px 6px}
-.studio-ui-fonts{padding:6px 10px}.studio-ui-font-search{box-sizing:border-box;width:100%;height:42px;border:1px solid #cad4e1;border-radius:8px;padding:8px;font:14px system-ui,sans-serif;background:var(--studio-paper);color:inherit}
-.studio-ui-font-list{display:flex;flex-direction:column;gap:2px}.studio-ui-font-option{width:100%;min-height:50px;display:flex;align-items:center;gap:8px;text-align:start;border:0;border-radius:7px;background:transparent;padding:5px 7px;color:inherit}
-.studio-ui-font-option[aria-selected=true]{background:#eaf0fa;color:var(--studio-accent)}.studio-ui-font-copy{display:flex;flex:1;flex-direction:column;min-width:0}.studio-ui-font-copy small{opacity:.65;font:10px system-ui,sans-serif}.studio-ui-font-preview{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.studio-ui-font-heading{font:600 11px system-ui,sans-serif;opacity:.7;padding:8px 2px 3px}.studio-ui-font-note{font:11px system-ui,sans-serif;opacity:.7;padding:6px 0}
-.studio-ui-fields{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;align-items:center}.studio-ui-fields label{display:flex;flex-direction:column;gap:3px;font-size:11px;min-width:92px;flex:1}
-.studio-ui-fields input,.studio-ui-fields select{min-height:40px;box-sizing:border-box;width:100%;border:1px solid #ccd6e2;border-radius:7px;padding:5px 7px;font:14px system-ui,sans-serif;background:var(--studio-paper);color:inherit}
-.studio-ui-fields button{min-height:44px;border:0;border-radius:7px;background:#edf2f9;color:inherit;padding:5px 9px;font:13px system-ui,sans-serif}
-.studio-ui-toast{position:fixed;z-index:30000;left:10px;right:10px;bottom:58px;border-radius:8px;padding:8px 12px;background:#24364a;color:white;font:12px system-ui,sans-serif;box-shadow:0 2px 8px #0003;pointer-events:none}
-.studio-ui-toast[data-error=true]{background:#8d302d;pointer-events:auto}.studio-ui-toast[hidden]{display:none!important}
-@media(max-width:360px){.studio-ui-header{padding:0 1px}.studio-ui-title,.studio-ui-header strong{font-size:12px}.studio-ui-dock button{gap:2px;padding:0 3px;min-width:52px;font-size:10px}}
+[data-studio-ui]{--studio-accent:#007aff;--studio-line:#d8d8de;--studio-ink:#1c1c1e;--studio-muted:#6c6c70;--studio-paper:#fff;--studio-sheet-bg:#f2f2f7;--studio-track:#e5e5ea;--studio-pill:#fff}
+.studio-ui-header{display:flex!important;align-items:center;gap:0;height:48px;min-height:48px;max-height:48px;padding:0 4px;box-sizing:border-box;flex:none;background:rgba(255,255,255,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--studio-line);color:var(--studio-ink)}
+.studio-ui-header strong,.studio-ui-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:0 6px;letter-spacing:-.01em}
+.studio-ui-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;margin:0;border:0;background:transparent;border-radius:10px;color:inherit;flex:none;touch-action:manipulation;cursor:pointer}
+.studio-ui-icon:disabled,.studio-ui-dock button:disabled{opacity:.35;cursor:default}.studio-ui-icon[aria-pressed=true]{background:rgba(0,122,255,.14);color:var(--studio-accent)}
+.studio-ui-dock{display:flex;align-items:center;justify-content:space-around;gap:2px;min-height:48px;height:48px;max-height:48px;flex:none;overflow-x:auto;overflow-y:hidden;background:rgba(249,249,251,.96);backdrop-filter:blur(16px);border-top:1px solid var(--studio-line);padding:0 6px;box-sizing:border-box;scrollbar-width:none}
+.studio-ui-dock button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:56px;min-height:40px;height:40px;padding:0 6px;border:0;border-radius:10px;background:transparent;color:var(--studio-ink);font:500 11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap;touch-action:manipulation}
+.studio-ui-dock button svg{width:19px;height:19px;flex:none}.studio-ui-dock button[aria-selected=true]{color:var(--studio-accent);background:rgba(0,122,255,.12);font-weight:600}
+.studio-ui-sheet{position:relative;flex:none;box-sizing:border-box;max-height:min(38vh,300px);overflow-y:auto;overscroll-behavior:contain;background:var(--studio-sheet-bg);border-top:1px solid var(--studio-line);border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.12);color:var(--studio-ink);font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding-bottom:8px}
+.studio-ui-sheet-head{position:sticky;top:0;z-index:4;display:flex;align-items:center;min-height:46px;padding:8px 8px 4px 16px;background:rgba(242,242,247,.95);backdrop-filter:blur(14px);border-bottom:1px solid rgba(60,60,67,.12);touch-action:none}
+.studio-ui-sheet-head:before{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:#c7c7cc}
+.studio-ui-sheet-head strong{flex:1;min-width:0;padding:4px 0 0;font:600 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.01em}
+.studio-ui-sheet-head button{width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;border-radius:17px!important;background:var(--studio-track)!important;color:var(--studio-muted)!important;margin-top:4px}
+.studio-ui-sheet [hidden],[data-studio-ui] [hidden]{display:none!important}
+.studio-ui-popup{position:fixed;z-index:20000;top:52px;right:8px;width:min(280px,calc(100vw - 16px));max-height:70vh;overflow:auto;overscroll-behavior:contain;background:rgba(255,255,255,.97);backdrop-filter:blur(18px);color:var(--studio-ink);border:1px solid rgba(60,60,67,.14);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:6px;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.studio-ui-popup-heading{font:600 11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--studio-muted);padding:8px 12px 3px;letter-spacing:.02em;text-transform:uppercase}
+.studio-ui-popup button{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:start;font:inherit}
+.studio-ui-popup button:hover,.studio-ui-popup button:active{background:rgba(0,122,255,.1)}.studio-ui-popup button:disabled{opacity:.42}.studio-ui-popup hr{border:0;border-top:1px solid rgba(60,60,67,.12);margin:5px 8px}
+
+/* Apple iPhone Pages/Notes Inspector Layout Primitives */
+.studio-ios-section{font:600 11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--studio-muted);padding:10px 16px 4px;letter-spacing:.01em}
+.studio-ios-card{background:var(--studio-paper);border-radius:12px;margin:6px 12px;padding:8px 10px;box-shadow:0 1px 2px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:8px}
+.studio-ios-segment{display:flex;align-items:center;gap:2px;background:var(--studio-track);border-radius:10px;padding:3px;width:100%;box-sizing:border-box}
+.studio-ios-segment button{flex:1;min-width:0!important;min-height:36px!important;height:36px;padding:0 6px!important;margin:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--studio-ink)!important;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;box-shadow:none!important}
+.studio-ios-segment button[aria-pressed=true]{background:var(--studio-pill)!important;color:var(--studio-accent)!important;font-weight:600!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
+.studio-ios-scroll{display:flex;flex-wrap:nowrap!important;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 0;-webkit-overflow-scrolling:touch}
+.studio-ios-scroll::-webkit-scrollbar{display:none}
+.studio-ios-scroll button{flex:none!important;min-width:44px!important;min-height:36px!important;height:36px;padding:0 12px!important;margin:0!important;border-radius:18px!important;background:var(--studio-sheet-bg)!important;color:var(--studio-ink)!important;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important}
+.studio-ios-scroll button[aria-pressed=true]{background:var(--studio-accent)!important;color:#fff!important}
+.studio-ios-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;width:100%}
+.studio-ios-grid button{min-height:42px!important;margin:0!important;padding:6px 8px!important;border-radius:10px!important;background:var(--studio-sheet-bg)!important;color:var(--studio-ink)!important;font:500 12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;white-space:normal!important;line-height:1.25;text-align:center}
+.studio-ios-grid button[aria-pressed=true]{background:rgba(0,122,255,.15)!important;color:var(--studio-accent)!important;font-weight:600!important}
+.studio-ios-disclosure{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:44px!important;padding:8px 12px!important;margin:0!important;border-radius:10px!important;background:var(--studio-sheet-bg)!important;color:var(--studio-ink)!important;font:500 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;text-align:start}
+.studio-ios-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.studio-ios-swatches{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
+.studio-ios-swatches::-webkit-scrollbar{display:none}
+.studio-ios-swatches button.studio-ios-swatch{flex:none!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:2px solid rgba(0,0,0,.14)!important;color:transparent!important;font-size:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.studio-ios-primary-btn{width:calc(100% - 24px)!important;margin:8px 12px 4px!important;min-height:44px!important;border-radius:12px!important;background:var(--studio-accent)!important;color:#fff!important;font:600 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important}
+
+.studio-ui-fonts{padding:8px 12px}.studio-ui-font-search{box-sizing:border-box;width:100%;height:40px;border:0;border-radius:10px;padding:8px 12px;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--studio-track);color:inherit}
+.studio-ui-font-list{display:flex;flex-direction:column;gap:2px;background:var(--studio-paper);border-radius:12px;padding:4px}.studio-ui-font-option{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;text-align:start;border:0;border-radius:9px;background:transparent;padding:6px 10px;color:inherit}
+.studio-ui-font-option[aria-selected=true]{background:rgba(0,122,255,.12);color:var(--studio-accent)}.studio-ui-font-copy{display:flex;flex:1;flex-direction:column;min-width:0}.studio-ui-font-copy small{opacity:.65;font:10px system-ui,sans-serif}.studio-ui-font-preview{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-ui-font-heading{font:600 11px system-ui,sans-serif;color:var(--studio-muted);padding:8px 8px 3px}.studio-ui-font-note{font:11px system-ui,sans-serif;color:var(--studio-muted);padding:6px 4px}
+.studio-ui-fields{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0;align-items:center}.studio-ui-fields label{display:flex;flex-direction:column;gap:4px;font:500 11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--studio-muted);min-width:90px;flex:1}
+.studio-ui-fields input,.studio-ui-fields select{min-height:38px;box-sizing:border-box;width:100%;border:1px solid rgba(60,60,67,.16);border-radius:9px;padding:5px 9px;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--studio-sheet-bg);color:var(--studio-ink)}
+.studio-ui-fields button{min-height:40px;border:0;border-radius:10px;background:var(--studio-sheet-bg);color:var(--studio-ink);padding:6px 11px;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.studio-ui-toast{position:fixed;z-index:30000;left:12px;right:12px;bottom:58px;border-radius:12px;padding:10px 14px;background:rgba(28,28,30,.92);color:white;font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.22);pointer-events:none}
+.studio-ui-toast[data-error=true]{background:#c9342b;pointer-events:auto}.studio-ui-toast[hidden]{display:none!important}
+@media(max-width:360px){.studio-ui-header{padding:0 1px}.studio-ui-title,.studio-ui-header strong{font-size:12px}.studio-ui-dock button{gap:2px;padding:0 3px;min-width:50px;font-size:10px}}
 @media(max-height:520px){.studio-ui-sheet{max-height:min(32vh,190px)}}
 
 /* Keep native Office button chrome from covering the shared mobile controls. */
 .studio-ui-icon,.studio-ui-dock button{appearance:none!important;-webkit-appearance:none!important;border:0!important;box-shadow:none!important;background:transparent!important}
-.studio-ui-icon:active,.studio-ui-dock button:active{background:#e3ecf9!important}
-.studio-ui-dock button[aria-selected=true]{background:#eaf0fa!important}
+.studio-ui-icon:active,.studio-ui-dock button:active{background:rgba(0,122,255,.12)!important}
+.studio-ui-dock button[aria-selected=true]{background:rgba(0,122,255,.13)!important}
 
-.studio-ui-font-row{display:flex;align-items:center;min-width:0}.studio-ui-font-row .studio-ui-font-option{flex:1;min-width:0;width:auto}.studio-ui-font-star{flex:none;width:44px;height:44px;border:0;border-radius:7px;background:transparent;color:var(--studio-accent);font-size:22px}.studio-ui-font-filters{display:flex;gap:4px;overflow:auto;padding:5px 0}.studio-ui-font-filters button{flex:none;min-height:40px;padding:4px 9px;border:0;border-radius:7px;background:#f0f3f8;color:inherit;font:12px system-ui}.studio-ui-font-filters button[aria-pressed=true]{background:#dbe7fc;color:var(--studio-accent)}
+.studio-ui-font-row{display:flex;align-items:center;min-width:0}.studio-ui-font-row .studio-ui-font-option{flex:1;min-width:0;width:auto}.studio-ui-font-star{flex:none;width:44px;height:44px;border:0;border-radius:9px;background:transparent;color:var(--studio-accent);font-size:20px}.studio-ui-font-filters{display:flex;gap:4px;overflow:auto;padding:6px 0;scrollbar-width:none}.studio-ui-font-filters button{flex:none;min-height:36px;padding:4px 11px;border:0;border-radius:18px;background:var(--studio-track);color:inherit;font:500 12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.studio-ui-font-filters button[aria-pressed=true]{background:var(--studio-accent);color:#fff}
 
 html[data-studio-fullscreen=true] .studio-ui-header{display:none!important}
 html[data-studio-fullscreen=true] #toolbar-wrapper{min-height:0!important}
-.studio-reader-reveal{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));top:auto;z-index:60;border-radius:24px!important;background:rgba(255,255,255,.94)!important;border:1px solid var(--studio-line)!important;box-shadow:0 4px 14px rgba(15,25,40,.22)!important}
+.studio-reader-reveal{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));top:auto;z-index:60;border-radius:24px!important;background:rgba(255,255,255,.94)!important;border:1px solid var(--studio-line)!important;box-shadow:0 4px 16px rgba(0,0,0,.18)!important}
 .studio-reader-reveal[hidden]{display:none!important}
 
 /* Dark chrome and accessible focus never recolor document pages or saved ink. */
 @media(prefers-color-scheme:dark){
- [data-studio-ui]{--studio-accent:#a8c9ff;--studio-line:#3b4658;--studio-ink:#edf1f8;--studio-paper:#1d232e}
- .studio-ui-popup button:hover,.studio-ui-popup button:active,.studio-ui-font-option[aria-selected=true],.studio-ui-dock button[aria-selected=true],.studio-ui-icon[aria-pressed=true]{background:#31435c!important;color:#dbe8ff}
- .studio-ui-icon:active,.studio-ui-dock button:active{background:#2a384c!important}
- .studio-ui-fields button,.studio-ui-font-filters button{background:#2a3342;color:var(--studio-ink)}
- .studio-ui-font-filters button[aria-pressed=true]{background:#334660;color:#dbe8ff}
- .studio-ui-sheet input,.studio-ui-sheet select{color:var(--studio-ink);background:var(--studio-paper);border-color:var(--studio-line)}
- .studio-reader-reveal{background:rgba(29,35,46,.94)!important;color:var(--studio-ink)!important}
+ [data-studio-ui]{--studio-accent:#0a84ff;--studio-line:#38383a;--studio-ink:#f2f2f7;--studio-muted:#98989d;--studio-paper:#2c2c2e;--studio-sheet-bg:#1c1c1e;--studio-track:#3a3a3c;--studio-pill:#5a5a5e}
+ .studio-ui-header,.studio-ui-dock{background:rgba(28,28,30,.95)}
+ .studio-ui-sheet-head{background:rgba(28,28,30,.95);border-bottom-color:rgba(255,255,255,.1)}
+ .studio-ui-sheet-head:before{background:#5a5a5e}
+ .studio-ui-popup{background:rgba(44,44,46,.97);border-color:rgba(255,255,255,.14)}
+ .studio-ui-popup button:hover,.studio-ui-popup button:active,.studio-ui-font-option[aria-selected=true],.studio-ui-dock button[aria-selected=true],.studio-ui-icon[aria-pressed=true]{background:rgba(10,132,255,.22)!important;color:#64b5ff}
+ .studio-ui-icon:active,.studio-ui-dock button:active{background:rgba(10,132,255,.18)!important}
+ .studio-ui-fields button,.studio-ui-font-filters button{background:#3a3a3c;color:var(--studio-ink)}
+ .studio-ui-font-filters button[aria-pressed=true]{background:var(--studio-accent);color:#fff}
+ .studio-ui-sheet input,.studio-ui-sheet select{color:var(--studio-ink);background:#1c1c1e;border-color:rgba(255,255,255,.16)}
+ .studio-ios-swatches button.studio-ios-swatch{border-color:rgba(255,255,255,.22)!important}
+ .studio-reader-reveal{background:rgba(44,44,46,.94)!important;color:var(--studio-ink)!important}
 }
 .studio-ui-icon:focus-visible,.studio-ui-dock button:focus-visible,.studio-ui-popup button:focus-visible,.studio-ui-font-option:focus-visible{outline:2px solid var(--studio-accent);outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){.studio-ui-sheet,.studio-ui-popup,.studio-ui-dock,.studio-ui-header{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media(pointer:coarse){.studio-ui-icon{width:48px;min-width:48px;height:48px;min-height:48px}.studio-ui-dock button{min-height:48px;height:48px}.studio-ui-sheet-head button{height:48px;min-height:48px}}
+@media(pointer:coarse){.studio-ui-icon{width:48px;min-width:48px;height:48px;min-height:48px}.studio-ui-dock button{min-height:42px;height:42px}.studio-ui-sheet-head button{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}}

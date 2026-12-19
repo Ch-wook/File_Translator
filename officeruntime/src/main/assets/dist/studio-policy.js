@@ -29,28 +29,32 @@
     html[data-studio-office-host] #toolbar-wrapper{display:flex!important;flex-direction:column;position:relative;z-index:30!important;flex:none;min-height:48px}
     html[data-studio-office-host] #toolbar-row,html[data-studio-office-host] #document-titlebar,html[data-studio-office-host] #main-menu,html[data-studio-office-host] #toolbar-down,html[data-studio-office-host] #mobile-edit-button{display:none!important}
     html[data-studio-office-host] #document-container.readonly.mobile{position:relative!important;top:auto!important;min-height:0}
-    #studio-office-tools{display:contents;--studio-accent:#2858a5;--studio-line:#dfe5ed;--studio-ink:#26364a;--studio-paper:#fff}
-    #studio-office-header{width:100%;color:var(--studio-ink,#26364a);background:var(--studio-paper,#fff)}
+    #studio-office-tools{display:contents;--studio-accent:#007aff;--studio-line:#d8d8de;--studio-ink:#1c1c1e;--studio-muted:#6c6c70;--studio-paper:#fff;--studio-sheet-bg:#f2f2f7;--studio-track:#e5e5ea;--studio-pill:#fff}
+    #studio-office-header{width:100%;color:var(--studio-ink,#1c1c1e);background:rgba(255,255,255,.95)}
     #studio-office-header > button:not([hidden]){min-width:48px;min-height:48px;align-self:stretch;flex-shrink:0}
     #studio-office-header > .studio-office-action{border:0;background:transparent;color:inherit;font:inherit;padding:0 10px;border-radius:10px}
-    #studio-office-edit{font-size:12px!important;font-weight:600!important;color:var(--studio-accent,#2858a5)!important}
-    #studio-office-bottom{display:flex;flex-direction:column;flex:none;z-index:30;min-height:0;background:var(--studio-paper,#fff);padding-bottom:env(safe-area-inset-bottom)}
-    #studio-office-actions .studio-ui-fields{padding:4px 8px}
-    #studio-office-actions .studio-office-action{min-height:44px;min-width:44px;padding:5px 9px;margin:2px;border:0;border-radius:8px;background:#edf2f9;color:#26364a;font:12px system-ui}
+    #studio-office-edit{font-size:12px!important;font-weight:600!important;color:var(--studio-accent,#007aff)!important;background:rgba(0,122,255,.12)!important;border-radius:17px!important;min-height:34px!important;height:34px;align-self:center!important;padding:0 12px!important;margin:0 4px!important}
+    #studio-office-bottom{display:flex;flex-direction:column;flex:none;z-index:30;min-height:0;background:transparent;padding-bottom:env(safe-area-inset-bottom)}
+    #studio-office-actions{padding:2px 0 8px}
+    #studio-office-actions .studio-ui-fields{padding:2px 0}
+    #studio-office-actions .studio-office-action{min-height:40px;min-width:44px;padding:6px 10px;margin:0;border:0;border-radius:10px;background:var(--studio-sheet-bg,#f2f2f7);color:var(--studio-ink,#1c1c1e);font:500 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;touch-action:manipulation}
     #studio-office-actions .studio-office-action:disabled{opacity:.35}
-    #studio-office-actions .studio-office-action[aria-pressed=true]{background:#dbe7fc;color:#2858a5;font-weight:600}
-    #studio-office-pages{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:44px;background:var(--studio-paper,#fff);border-top:1px solid var(--studio-line,#dfe5ed);padding:0 8px env(safe-area-inset-bottom);z-index:30;color:var(--studio-ink,#26364a)}
+    #studio-office-actions .studio-office-action[aria-pressed=true]{background:rgba(0,122,255,.15);color:var(--studio-accent,#007aff);font-weight:600}
+    #studio-office-actions .studio-ios-note{margin:2px 4px;font:12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--studio-muted,#6c6c70);line-height:1.4}
+    #studio-office-pages{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:44px;background:rgba(249,249,251,.96);backdrop-filter:blur(16px);border-top:1px solid var(--studio-line,#d8d8de);padding:0 8px env(safe-area-inset-bottom);z-index:30;color:var(--studio-ink,#1c1c1e)}
     #studio-office-pages[hidden],html[data-studio-fullscreen=true] #studio-office-pages{display:none!important}
-    #studio-office-pages button{min-width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;color:inherit;font:13px system-ui;padding:4px 10px;white-space:nowrap}
+    #studio-office-pages button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:transparent;color:inherit;font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:4px 10px;white-space:nowrap}
     #studio-office-pages button:nth-child(2){overflow:hidden;text-overflow:ellipsis;max-width:65vw;font-variant-numeric:tabular-nums;font-weight:600}
     #studio-office-mode-label,#studio-office-hint{display:none!important}
     #studio-office-sheet{max-height:min(38dvh,300px)}
     html[data-studio-office-host] #toolbar-search{z-index:40}
     @media(max-height:520px){#studio-office-sheet{max-height:min(32dvh,180px)}}
     @media(prefers-color-scheme:dark){
-      #studio-office-tools{--studio-accent:#a8c9ff;--studio-line:#3b4658;--studio-ink:#edf1f8;--studio-paper:#1d232e}
-      #studio-office-actions .studio-office-action{background:#283140;color:#edf1f8}
-      #studio-office-actions .studio-office-action[aria-pressed=true]{background:#354c6b;color:#e6f0ff}
+      #studio-office-tools{--studio-accent:#0a84ff;--studio-line:#38383a;--studio-ink:#f2f2f7;--studio-muted:#98989d;--studio-paper:#2c2c2e;--studio-sheet-bg:#1c1c1e;--studio-track:#3a3a3c;--studio-pill:#5a5a5e}
+      #studio-office-header,#studio-office-pages{background:rgba(28,28,30,.95);color:#f2f2f7}
+      #studio-office-edit{background:rgba(10,132,255,.22)!important;color:#64b5ff!important}
+      #studio-office-actions .studio-office-action{background:#1c1c1e;color:#f2f2f7}
+      #studio-office-actions .studio-office-action[aria-pressed=true]{background:rgba(10,132,255,.24);color:#64b5ff}
     }
   `;
   document.head.appendChild(style);
@@ -577,13 +581,18 @@
     if(signature!==partsSignature){partsSignature=signature;if(groupOpen&&['시트','시트 목록','슬라이드','슬라이드 목록'].includes(activeTab)){render();return;}}
     const context=currentContext();if(context!==previousContext){previousContext=context;if(groupOpen&&['그림','표','셀'].includes(activeTab))closeSheet();renderDock();}
   }
-  function row(){const r=document.createElement('div');r.className='studio-ui-fields';actions.append(r);return r;}
-  function numeric(label,value,apply,options={}){const input=UI.field(row(),label,value,v=>{if(editable()&&!modeTransition){releaseViewportPin();apply(v);}},{min:1,max:4096,...options});input.disabled=!editable();return input;}
-  function palette(label,name,property=name){
-    const r=row(),text=document.createElement('span');text.textContent=label;r.append(text);
+  function card(title){if(title){const h=document.createElement('div');h.className='studio-ios-section';h.textContent=title;actions.append(h);}const c=document.createElement('div');c.className='studio-ios-card';actions.append(c);return c;}
+  function segment(parent){const el=document.createElement('div');el.className='studio-ios-segment';parent.append(el);return el;}
+  function scroll(parent){const el=document.createElement('div');el.className='studio-ios-scroll';parent.append(el);return el;}
+  function grid(parent){const el=document.createElement('div');el.className='studio-ios-grid';parent.append(el);return el;}
+  function row(parent=actions){const r=document.createElement('div');r.className='studio-ui-fields';parent.append(r);return r;}
+  function numeric(label,value,apply,options={},parent=actions){const input=UI.field(row(parent),label,value,v=>{if(editable()&&!modeTransition){releaseViewportPin();apply(v);}},{min:1,max:4096,...options});input.disabled=!editable();return input;}
+  function palette(label,name,property=name,parent){
+    const host=parent||card(label),r=row(host);
     const apply=value=>uno(name,{[property]:{type:'long',value:parseInt(value.slice(1),16)}});
     UI.field(r,label,'#000000',apply,{type:'color'});
-    for(const value of ['#000000','#e53935','#1e88e5','#43a047','#ffeb3b','#ffffff']){const b=button(label+' '+value,()=>apply(value),r);b.textContent='●';b.style.background=value;b.style.border='1px solid #ccd6e2';b.style.color=value==='#000000'?'white':'#26364a';}
+    const swatches=document.createElement('div');swatches.className='studio-ios-swatches';host.append(swatches);
+    for(const value of ['#000000','#e53935','#1e88e5','#43a047','#ffeb3b','#ffffff']){const b=button(label+' '+value,()=>apply(value),swatches);b.className='studio-office-action studio-ios-swatch';b.textContent='●';b.style.background=value;}
   }
   async function previewFont(name){
     if(!bundledFonts[name]||typeof FontFace==='undefined')return false;
@@ -593,7 +602,7 @@
   function render(){
     if(!actions)return;const view=snapshot();picker?.dispose();picker=null;actions.replaceChildren();controls.length=0;renderDock();
     sheet.querySelector('.studio-ui-sheet-head strong').textContent=fontList?'글꼴':activeTab;sheet.hidden=!groupOpen;
-    const family=map().getDocType(),items=[];
+    const family=map().getDocType();
     if(!groupOpen){update();refreshLayout();return;}
     if(fontList){
       const available=fonts();
@@ -602,73 +611,106 @@
     }
     if(activeTab==='시트 목록'){
       const count=map().getNumberOfParts(),current=map().getCurrentPartNumber(),hidden=new Set(window.app?.calc?.getHiddenPartNameArray?.()||[]);
+      const sheetGrid=grid(card('시트 선택'));
       for(let i=0;i<count;i++){const name=map()._docLayer?._partNames?.[i]||('시트 '+(i+1));if(hidden.has(name))continue;
-        const b=button(name,()=>{navigateTo(i);closeSheet();});b.setAttribute('aria-pressed',String(i===current));}
+        const b=button(name,()=>{navigateTo(i);closeSheet();},sheetGrid);b.setAttribute('aria-pressed',String(i===current));}
       update();refreshLayout();return;
     }
     if(activeTab==='찾기'){
-      const r=row(),q=document.createElement('input');q.type='search';q.id='studio-office-search-query';q.setAttribute('aria-label','찾을 내용');q.placeholder='찾을 내용';r.append(q);
+      const searchCard=card('문서 검색'),r=row(searchCard),q=document.createElement('input');q.type='search';q.id='studio-office-search-query';q.setAttribute('aria-label','찾을 내용');q.placeholder='찾을 내용';r.append(q);
       const find=backwards=>{if(q.value&&searchService()){releaseViewportPin();searchService().search(q.value,backwards);}};
-      button('이전 결과',()=>find(true));button('다음 결과',()=>find(false));
+      const nav=segment(searchCard);button('이전 결과',()=>find(true),nav);button('다음 결과',()=>find(false),nav);
       q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find(false);}};
       update();refreshLayout();return;
     }else if(activeTab==='글자'||activeTab==='서식'){
-      const font=button((state('CharFontName')||'문서 글꼴')+' ▾',()=>{fontList=true;render();});font.dataset.currentFont='true';font.setAttribute('aria-label','글꼴 선택');font.setAttribute('aria-description','현재 글꼴: '+(state('CharFontName')||'혼합 글꼴'));
-      numeric('크기(pt)',state('FontHeight')!==undefined&&Number(state('FontHeight'))<=0?'':Number(state('FontHeight'))||12,v=>uno('FontHeight',{'FontHeight.Height':{type:'float',value:v}}),{step:.5});
-      const sizes=row();for(const size of [8,9,10,11,12,14,16,18,20,24,28,32])button(String(size),()=>{actions.querySelector('[aria-label="크기(pt)"]')?.studioSet?.(size);uno('FontHeight',{'FontHeight.Height':{type:'float',value:size}});},sizes);
-      for(const [label,name]of [['굵게','Bold'],['기울임','Italic'],['밑줄','Underline'],['취소선','Strikeout'],['위 첨자','SuperScript'],['아래 첨자','SubScript']])items.push(command(label,name));
-      items.forEach(item=>add(item));palette('글자색',family==='text'?'Color':'FontColor');
-      if(family==='text')palette('형광펜·글자 배경색','CharBackColor');
-      if(family==='spreadsheet'){palette('셀 배경색','BackgroundColor');add(command('셀 정렬·숫자·테두리','FormatCellDialog'));}
-      add(command('자간·장평·글자 위치','FontDialog'));add(command('선택 글자 서식 초기화','ResetAttributes'));
+      const fontCard=card('글꼴 · 크기');
+      const font=button((state('CharFontName')||'문서 글꼴')+' ▾',()=>{fontList=true;render();},fontCard);font.className='studio-office-action studio-ios-disclosure';font.dataset.currentFont='true';font.setAttribute('aria-label','글꼴 선택');font.setAttribute('aria-description','현재 글꼴: '+(state('CharFontName')||'혼합 글꼴'));
+      numeric('크기(pt)',state('FontHeight')!==undefined&&Number(state('FontHeight'))<=0?'':Number(state('FontHeight'))||12,v=>uno('FontHeight',{'FontHeight.Height':{type:'float',value:v}}),{step:.5},fontCard);
+      const sizes=scroll(fontCard);for(const size of [8,9,10,11,12,14,16,18,20,24,28,32])button(String(size),()=>{actions.querySelector('[aria-label="크기(pt)"]')?.studioSet?.(size);uno('FontHeight',{'FontHeight.Height':{type:'float',value:size}});},sizes);
+      const styleCard=card('스타일');
+      const primaryStyle=segment(styleCard);for(const [label,name]of [['굵게','Bold'],['기울임','Italic'],['밑줄','Underline'],['취소선','Strikeout']])add(command(label,name),primaryStyle);
+      const scriptStyle=segment(styleCard);for(const [label,name]of [['위 첨자','SuperScript'],['아래 첨자','SubScript']])add(command(label,name),scriptStyle);
+      const colorCard=card('색상');
+      palette('글자색',family==='text'?'Color':'FontColor',undefined,colorCard);
+      if(family==='text')palette('형광펜·글자 배경색','CharBackColor',undefined,colorCard);
+      if(family==='spreadsheet')palette('셀 배경색','BackgroundColor',undefined,colorCard);
+      const extraGrid=grid(card('서식 도구'));
+      if(family==='spreadsheet')add(command('셀 정렬·숫자·테두리','FormatCellDialog'),extraGrid);
+      add(command('자간·장평·글자 위치','FontDialog'),extraGrid);add(command('선택 글자 서식 초기화','ResetAttributes'),extraGrid);
     }else if(activeTab==='문단'){
-      if(family==='spreadsheet'){add(command('셀 정렬·줄바꿈','FormatCellDialog'));update();refreshLayout();return;}
-      for(const [label,name]of [['왼쪽 정렬','LeftPara'],['가운데 정렬','CenterPara'],['오른쪽 정렬','RightPara'],['양쪽 정렬','JustifyPara'],['글머리표','DefaultBullet'],['번호 매기기','DefaultNumbering'],['들여쓰기 증가','IncrementIndent'],['들여쓰기 감소','DecrementIndent'],['줄 간격·문단 간격·테두리','ParagraphDialog']])add(command(label,name));
-      if(family==='text'){add(command('쪽 설정','PageDialog'));add(command('쪽 나누기','InsertPagebreak'));}
+      if(family==='spreadsheet'){const cellBtn=add(command('셀 정렬·줄바꿈','FormatCellDialog'),card('셀 정렬'));cellBtn.className='studio-office-action studio-ios-disclosure';update();refreshLayout();return;}
+      const alignSeg=segment(card('정렬'));
+      for(const [label,name]of [['왼쪽 정렬','LeftPara'],['가운데 정렬','CenterPara'],['오른쪽 정렬','RightPara'],['양쪽 정렬','JustifyPara']])add(command(label,name),alignSeg);
+      const listGrid=grid(card('목록 · 들여쓰기'));
+      for(const [label,name]of [['글머리표','DefaultBullet'],['번호 매기기','DefaultNumbering'],['들여쓰기 증가','IncrementIndent'],['들여쓰기 감소','DecrementIndent']])add(command(label,name),listGrid);
+      const pageGrid=grid(card('간격 · 페이지'));
+      add(command('줄 간격·문단 간격·테두리','ParagraphDialog'),pageGrid);
+      if(family==='text'){add(command('쪽 설정','PageDialog'),pageGrid);add(command('쪽 나누기','InsertPagebreak'),pageGrid);}
     }else if(activeTab==='표'){
-      for(const [label,name]of [['표 삽입','InsertTable'],['위에 행','InsertRowsBefore'],['아래에 행','InsertRowsAfter'],['왼쪽 열','InsertColumnsBefore'],['오른쪽 열','InsertColumnsAfter'],['행 삭제','DeleteRows'],['열 삭제','DeleteColumns'],['셀 병합','MergeCells'],['셀 나누기','SplitCell'],['표·셀 서식','TableDialog'],['행 높이','SetRowHeight'],['열 너비','SetColumnWidth'],['표 삭제','DeleteTable']])add(command(label,name));
+      const structGrid=grid(card('표 · 행 · 열'));
+      for(const [label,name]of [['표 삽입','InsertTable'],['위에 행','InsertRowsBefore'],['아래에 행','InsertRowsAfter'],['왼쪽 열','InsertColumnsBefore'],['오른쪽 열','InsertColumnsAfter'],['행 삭제','DeleteRows'],['열 삭제','DeleteColumns']])add(command(label,name),structGrid);
+      const cellGrid=grid(card('셀 · 서식'));
+      for(const [label,name]of [['셀 병합','MergeCells'],['셀 나누기','SplitCell'],['표·셀 서식','TableDialog'],['행 높이','SetRowHeight'],['열 너비','SetColumnWidth'],['표 삭제','DeleteTable']])add(command(label,name),cellGrid);
     }else if(activeTab==='수식'){
-      add(command('함수 마법사','FunctionDialog'));add(command('전체 다시 계산','CalculateHard'));
-      button('수식 입력줄',()=>{closeSheet();map().formulabar?.focus();});
-      const help=document.createElement('p');help.textContent='선택한 셀의 수식은 엔진 수식 입력줄 또는 함수 마법사에서 편집합니다. 계산은 LibreOffice가 수행합니다.';actions.append(help);
-      button('더보기',()=>openSheet('더보기'));
+      const fxCard=card('수식 도구'),fxGrid=grid(fxCard);
+      add(command('함수 마법사','FunctionDialog'),fxGrid);add(command('전체 다시 계산','CalculateHard'),fxGrid);
+      button('수식 입력줄',()=>{closeSheet();map().formulabar?.focus();},fxGrid);
+      button('더보기',()=>openSheet('더보기'),fxGrid);
+      const help=document.createElement('p');help.className='studio-ios-note';help.textContent='선택한 셀의 수식은 엔진 수식 입력줄 또는 함수 마법사에서 편집합니다. 계산은 LibreOffice가 수행합니다.';fxCard.append(help);
     }else if(activeTab==='시트'){
       const count=map().getNumberOfParts?.()||0,current=map().getCurrentPartNumber?.()||0,hidden=new Set(window.app?.calc?.getHiddenPartNameArray?.()||[]);
-      for(let part=0;part<count;part++){if(hidden.has(map()._docLayer?._partNames?.[part]))continue;const b=button(map()._docLayer?._partNames?.[part]||('시트 '+(part+1)),()=>{map().setPart(part);render();});b.setAttribute('aria-pressed',String(part===current));}
-      add({label:'새 시트',run:()=>{if(editable()&&typeof map().insertPage==='function')map().insertPage(count);}});
-      add(command('시트 복제','DuplicateSheet'));add(command('행·열 고정','FreezePanes'));
-      const rename=row(),input=document.createElement('input');input.type='text';input.value=map()._docLayer?._partNames?.[current]||'';input.setAttribute('aria-label','시트 이름');input.maxLength=31;rename.append(input);
+      const strip=scroll(card('시트 선택'));
+      for(let part=0;part<count;part++){if(hidden.has(map()._docLayer?._partNames?.[part]))continue;const b=button(map()._docLayer?._partNames?.[part]||('시트 '+(part+1)),()=>{map().setPart(part);render();},strip);b.setAttribute('aria-pressed',String(part===current));}
+      const manageGrid=grid(card('시트 관리'));
+      add({label:'새 시트',run:()=>{if(editable()&&typeof map().insertPage==='function')map().insertPage(count);}},manageGrid);
+      add(command('시트 복제','DuplicateSheet'),manageGrid);add(command('행·열 고정','FreezePanes'),manageGrid);
+      button('더보기',()=>openSheet('더보기'),manageGrid);
+      const editCard=card('시트 이름 · 삭제'),rename=row(editCard),input=document.createElement('input');input.type='text';input.value=map()._docLayer?._partNames?.[current]||'';input.setAttribute('aria-label','시트 이름');input.maxLength=31;input.style.flex='1';rename.append(input);
       button('시트 이름 적용',()=>{if(!editable())return;const name=input.value.trim(),existing=map()._docLayer?._partNames||[];if(!name||/[\\/:*?\[\]]/.test(name)||existing.some((n,i)=>i!==current&&n.toLocaleLowerCase()===name.toLocaleLowerCase())){UI.toast('중복되거나 사용할 수 없는 시트 이름입니다.',true);return;}map().renamePage(name,current);},rename);
-      const del=button('현재 시트 삭제',()=>{if(!editable())return;const confirm=row(),note=document.createElement('span');note.textContent='선택한 시트와 내용을 삭제할까요?';confirm.append(note);button('시트 삭제 확인',()=>{if(!editable()||map().getCurrentPartNumber()!==current||map().getNumberOfParts()-(window.app?.calc?.getHiddenPartCount?.()||0)<=1){UI.toast('삭제할 시트를 다시 선택하세요.',true);return;}map().deletePage(current);render();},confirm);});del.disabled=count-hidden.size<=1;
-      button('더보기',()=>openSheet('더보기'));
+      const del=button('현재 시트 삭제',()=>{if(!editable())return;const confirm=row(editCard),note=document.createElement('span');note.className='studio-ios-note';note.textContent='선택한 시트와 내용을 삭제할까요?';confirm.append(note);button('시트 삭제 확인',()=>{if(!editable()||map().getCurrentPartNumber()!==current||map().getNumberOfParts()-(window.app?.calc?.getHiddenPartCount?.()||0)<=1){UI.toast('삭제할 시트를 다시 선택하세요.',true);return;}map().deletePage(current);render();},confirm);},editCard);del.className='studio-office-action studio-ios-disclosure';del.disabled=count-hidden.size<=1;
     }else if(activeTab==='도형'){
-      for(const [label,name]of [['텍스트 상자','Text'],['사각형','BasicShapes.rectangle'],['타원','BasicShapes.ellipse']])add(command(label,name));
-      button('선택 개체 도구',()=>openSheet('개체'));button('문단',()=>openSheet('문단'));
+      const shapeGrid=grid(card('도형 삽입'));
+      for(const [label,name]of [['텍스트 상자','Text'],['사각형','BasicShapes.rectangle'],['타원','BasicShapes.ellipse']])add(command(label,name),shapeGrid);
+      const relSeg=segment(card('관련 도구'));
+      button('선택 개체 도구',()=>openSheet('개체'),relSeg);button('문단',()=>openSheet('문단'),relSeg);
     }else if(activeTab==='셀'){
-      for(const [label,name]of [['행 삽입','InsertRowsBefore'],['열 삽입','InsertColumnsBefore'],['행 삭제','DeleteRows'],['열 삭제','DeleteColumns'],['셀 병합','MergeCells'],['행 높이','RowHeight'],['열 너비','ColumnWidth'],['셀 서식','FormatCellDialog'],['함수 마법사','FunctionDialog'],['오름차순','SortAscending'],['내림차순','SortDescending']])add(command(label,name));
-      palette('셀 배경색','BackgroundColor');
+      const structGrid=grid(card('행 · 열 · 셀'));
+      for(const [label,name]of [['행 삽입','InsertRowsBefore'],['열 삽입','InsertColumnsBefore'],['행 삭제','DeleteRows'],['열 삭제','DeleteColumns'],['셀 병합','MergeCells'],['행 높이','RowHeight'],['열 너비','ColumnWidth']])add(command(label,name),structGrid);
+      const dataGrid=grid(card('서식 · 정렬 · 수식'));
+      for(const [label,name]of [['셀 서식','FormatCellDialog'],['함수 마법사','FunctionDialog'],['오름차순','SortAscending'],['내림차순','SortDescending']])add(command(label,name),dataGrid);
+      palette('셀 배경색','BackgroundColor',undefined,card('색상'));
     }else if(activeTab==='그림'||activeTab==='이미지'||activeTab==='개체'){
-      add({label:'그림 삽입',run:()=>document.getElementById('insertgraphic')?.click()});
-      add({label:'선택·이동',run:()=>{map()._docLayer.postKeyboardEvent('input',0,1280);map().focus(false);}});
-      if(family==='text')add({label:'자유 배치',needsObject:true,run:()=>{uno('SetAnchorToPara');uno('WrapThrough');}});
-      for(const [label,name]of [['위치·크기','TransformDialog'],['맨 앞으로','BringToFront'],['맨 뒤로','SendToBack'],['왼쪽 맞춤','ObjectAlignLeft'],['가운데 맞춤','AlignCenter'],['오른쪽 맞춤','ObjectAlignRight'],['좌우 뒤집기','FlipHorizontal'],['상하 뒤집기','FlipVertical']])add(command(label,name,true));
+      const placeGrid=grid(card('삽입 · 배치'));
+      add({label:'그림 삽입',run:()=>document.getElementById('insertgraphic')?.click()},placeGrid);
+      add({label:'선택·이동',run:()=>{map()._docLayer.postKeyboardEvent('input',0,1280);map().focus(false);}},placeGrid);
+      if(family==='text')add({label:'자유 배치',needsObject:true,run:()=>{uno('SetAnchorToPara');uno('WrapThrough');}},placeGrid);
+      add(command('위치·크기','TransformDialog',true),placeGrid);
+      const arrangeGrid=grid(card('정렬 · 순서 · 뒤집기'));
+      for(const [label,name]of [['맨 앞으로','BringToFront'],['맨 뒤로','SendToBack'],['왼쪽 맞춤','ObjectAlignLeft'],['가운데 맞춤','AlignCenter'],['오른쪽 맞춤','ObjectAlignRight'],['좌우 뒤집기','FlipHorizontal'],['상하 뒤집기','FlipVertical']])add(command(label,name,true),arrangeGrid);
     }else if(activeTab==='삽입'){
-      add({label:'그림 삽입',run:()=>document.getElementById('insertgraphic')?.click()});
-      for(const [label,name]of [['텍스트 상자','Text'],['사각형','BasicShapes.rectangle'],['타원','BasicShapes.ellipse'],['하이퍼링크','HyperlinkDialog'],['특수문자','InsertSymbol']])add(command(label,name));
-      if(family==='text')add(command('표 삽입','InsertTable'));
-      if(family==='presentation')add(command('새 슬라이드','InsertPage'));
+      const insGrid=grid(card('개체 삽입'));
+      add({label:'그림 삽입',run:()=>document.getElementById('insertgraphic')?.click()},insGrid);
+      for(const [label,name]of [['텍스트 상자','Text'],['사각형','BasicShapes.rectangle'],['타원','BasicShapes.ellipse'],['하이퍼링크','HyperlinkDialog'],['특수문자','InsertSymbol']])add(command(label,name),insGrid);
+      if(family==='text')add(command('표 삽입','InsertTable'),insGrid);
+      if(family==='presentation')add(command('새 슬라이드','InsertPage'),insGrid);
     }else if(activeTab==='슬라이드'||activeTab==='슬라이드 목록'){
       const count=map().getNumberOfParts?.()||0,current=map().getCurrentPartNumber?.()||0;
-      const list=row();list.setAttribute('aria-label','슬라이드 목록');
+      const list=scroll(card('슬라이드 목록'));list.setAttribute('aria-label','슬라이드 목록');
       for(let part=0;part<count;part++){const b=button('슬라이드 '+(part+1),()=>{if(modeTransition)return;map().setPart(part);if(editable()){map().deselectAll?.();map().selectPart?.(part,1,false);}render();},list);b.setAttribute('aria-pressed',String(part===current));}
       if(activeTab==='슬라이드'&&editable()){
-        add(command('새 슬라이드','InsertPage'));add(command('슬라이드 복제','DuplicatePage'));
-        const del=button('슬라이드 삭제',()=>{if(!editable()||map().getNumberOfParts()<=1)return;const confirm=row();button('슬라이드 삭제 확인',()=>{if(editable()&&map().getCurrentPartNumber()===current&&map().getNumberOfParts()>1)uno('DeletePage');},confirm);});del.disabled=count<=1;
+        const slideCard=card('슬라이드 편집'),slideGrid=grid(slideCard);
+        add(command('새 슬라이드','InsertPage'),slideGrid);add(command('슬라이드 복제','DuplicatePage'),slideGrid);
+        const del=button('슬라이드 삭제',()=>{if(!editable()||map().getNumberOfParts()<=1)return;const confirm=row(slideCard);button('슬라이드 삭제 확인',()=>{if(editable()&&map().getCurrentPartNumber()===current&&map().getNumberOfParts()>1)uno('DeletePage');},confirm);},slideGrid);del.disabled=count<=1;
       }
     }else{
-      for(const [label,name]of [['잘라내기','Cut'],['복사','Copy'],['붙여넣기','Paste'],['서식 없이 붙여넣기','PasteUnformatted'],['전체 선택','SelectAll'],['찾기·바꾸기','SearchDialog'],['글자 모양','FontDialog']])add(command(label,name));
-      button(family==='presentation'?'슬라이드 도구':family==='spreadsheet'?'셀 도구':'표 도구',()=>openSheet(family==='presentation'?'슬라이드':family==='spreadsheet'?'셀':'표'));
-      button('개체',()=>openSheet('개체'));button('읽기 모드로 전환',()=>map().setPermission('readonly'));
+      const clipCard=card('클립보드'),clipSeg=segment(clipCard);
+      for(const [label,name]of [['잘라내기','Cut'],['복사','Copy'],['붙여넣기','Paste']])add(command(label,name),clipSeg);
+      const clipMore=segment(clipCard);
+      for(const [label,name]of [['서식 없이 붙여넣기','PasteUnformatted'],['전체 선택','SelectAll']])add(command(label,name),clipMore);
+      const toolsGrid=grid(card('도구 · 보기'));
+      for(const [label,name]of [['찾기·바꾸기','SearchDialog'],['글자 모양','FontDialog']])add(command(label,name),toolsGrid);
+      button(family==='presentation'?'슬라이드 도구':family==='spreadsheet'?'셀 도구':'표 도구',()=>openSheet(family==='presentation'?'슬라이드':family==='spreadsheet'?'셀':'표'),toolsGrid);
+      button('개체',()=>openSheet('개체'),toolsGrid);button('읽기 모드로 전환',()=>map().setPermission('readonly'),toolsGrid);
     }
     update();refreshLayout();
     // Resizing the chrome keeps the current native document camera.

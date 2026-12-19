@@ -84,7 +84,6 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
         val target=when(value){"목록"->"문단";"보기","텍스트"->"글자";"이미지"->"그림";else->value}
         panel=if(panel==target)null else target
     }
-    @Composable fun Tool(label: String,action: ()->Unit){TextButton(action,enabled=!busy,modifier=Modifier.focusProperties {canFocus=false}) {Text(label)}}
     androidx.activity.compose.BackHandler(panel!=null) {panel=null;fontList=false}
     BoxWithConstraints(Modifier.fillMaxSize().testTag("workspace-${family.name.lowercase()}")) {
       val sheetLimit=(maxHeight*.4f).coerceAtMost(280.dp)
@@ -116,95 +115,167 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
           when(panel) {
             "글자"->if(s.format==Format.PDF) {
                 val run=pdfController.selected as? PdfBodyRun
-                Text(run?.let {"현재 글꼴: ${it.font}"} ?: "페이지의 본문을 눌러 편집합니다.",style=MaterialTheme.typography.bodySmall)
-                Text("PDF 기존 본문은 원본 글꼴로 편집합니다. 글꼴·크기·자간·장평 변경은 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall)
-                Row {Tool("적용",pdfController.apply);Tool("취소",pdfController.cancel)}
-                DocumentTools(s,null,vm,busy,page,navigate,"편집"){ocr=true}
+                IosInspectorCard("PDF 본문 편집") {
+                    Text(run?.let {"현재 글꼴: ${it.font}"} ?: "페이지의 본문을 눌러 편집합니다.",style=MaterialTheme.typography.bodySmall)
+                    Text("PDF 기존 본문은 원본 글꼴로 편집합니다. 글꼴·크기·자간·장평 변경은 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    IosSegmentedBar(listOf("적용" to pdfController.apply,"취소" to pdfController.cancel),enabled=!busy)
+                }
+                IosInspectorCard("추가 도구") {DocumentTools(s,null,vm,busy,page,navigate,"편집"){ocr=true}}
             } else {
-                if(s.format==Format.MD) Row(Modifier.horizontalScroll(rememberScrollState())) {Tool("굵게"){textController.markdown("bold")};Tool("기울임"){textController.markdown("italic")};Tool("인라인 코드"){textController.markdown("code")};Tool("취소선"){textController.markdown("strike")}}
-              Text("보기 설정 · TXT·Markdown 파일에는 글꼴·크기·색상 서식이 저장되지 않습니다.",style=MaterialTheme.typography.bodySmall)
-              if(fontList) {
-                OutlinedTextField(fontQuery,{fontQuery=it},label={Text("글꼴 검색")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                val actualFonts=EditorFonts.names
-                Row(Modifier.horizontalScroll(rememberScrollState())) {listOf("전체","한국어","영문·기타","즐겨찾기").forEach {category->Tool((if(fontCategory==category)"✓ " else "")+category){fontCategory=category}}}
-                val recent=(preferences.getString("recentList",null)?.split('\n') ?: listOf(preferences.getString("recent","")!!)).filter {it in actualFonts}.take(5)
-                actualFonts.sortedBy {if(it in recent)recent.indexOf(it) else 5}.filter {EditorFonts.label(it).contains(fontQuery,true) && when(fontCategory) {"즐겨찾기"->it in favorites;"한국어"->it in EditorFonts.korean;"영문·기타"->it !in EditorFonts.korean;else->true}}.forEach {name->
-                    val face=remember(name) {EditorFonts.face(context,name)}
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        TextButton({displayFont=name;preferences.edit().putString("font",name).putString("recent",name).putString("recentList",(listOf(name)+recent.filter {it!=name}).take(5).joinToString("\n")).apply();fontList=false;if(s.format!=Format.MD||!preview)textController.restore()},modifier=Modifier.weight(1f)) {
-                            Column(Modifier.weight(1f)) {Text((if(name==displayFont)"✓ " else "")+EditorFonts.label(name)+(if(name in recent)" · 최근" else ""));Text("가나다 Aa 123",fontFamily=androidx.compose.ui.text.font.FontFamily(face))}
-                        }
-                        IconToggleButton(name in favorites,{checked->favorites=if(checked)favorites+name else favorites-name;preferences.edit().putStringSet("favorites",favorites).apply()}) {Icon(if(name in favorites)Icons.Default.Star else Icons.Default.StarBorder,name+" 즐겨찾기")}
+                if(s.format==Format.MD) {
+                    IosInspectorCard("서식") {
+                        IosSegmentedBar(listOf(
+                            "굵게" to {textController.markdown("bold")},
+                            "기울임" to {textController.markdown("italic")},
+                            "인라인 코드" to {textController.markdown("code")},
+                            "취소선" to {textController.markdown("strike")}
+                        ),enabled=!busy)
                     }
                 }
-                Tool("기본 보기 글꼴") {displayFont="고정폭";preferences.edit().putString("font",displayFont).apply();fontList=false;if(s.format!=Format.MD||!preview)textController.restore()}
-              } else {
-                Tool("글꼴 · $displayFont") {fontList=true}
-                var sizeText by remember(displaySize) {mutableStateOf(displaySize.toInt().toString())}
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Tool("−") {displaySize=(displaySize-1).coerceAtLeast(8f);preferences.edit().putFloat("size",displaySize).apply()}
-                    OutlinedTextField(sizeText,{value->sizeText=value;value.toFloatOrNull()?.takeIf {it in 8f..72f}?.let {displaySize=it;preferences.edit().putFloat("size",it).apply()}},label={Text("보기 크기(sp)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.weight(1f))
-                    Tool("＋") {displaySize=(displaySize+1).coerceAtMost(72f);preferences.edit().putFloat("size",displaySize).apply()}
+                if(fontList) {
+                    IosInspectorCard("글꼴 선택") {
+                        OutlinedTextField(fontQuery,{fontQuery=it},label={Text("글꼴 검색")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                        val actualFonts=EditorFonts.names
+                        IosPillStrip(listOf("전체","한국어","영문·기타","즐겨찾기").map {category->category to {fontCategory=category}},selected=fontCategory,enabled=!busy)
+                        val recent=(preferences.getString("recentList",null)?.split('\n') ?: listOf(preferences.getString("recent","")!!)).filter {it in actualFonts}.take(5)
+                        actualFonts.sortedBy {if(it in recent)recent.indexOf(it) else 5}.filter {EditorFonts.label(it).contains(fontQuery,true) && when(fontCategory) {"즐겨찾기"->it in favorites;"한국어"->it in EditorFonts.korean;"영문·기타"->it !in EditorFonts.korean;else->true}}.forEach {name->
+                            val face=remember(name) {EditorFonts.face(context,name)}
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                TextButton({displayFont=name;preferences.edit().putString("font",name).putString("recent",name).putString("recentList",(listOf(name)+recent.filter {it!=name}).take(5).joinToString("\n")).apply();fontList=false;if(s.format!=Format.MD||!preview)textController.restore()},modifier=Modifier.weight(1f)) {
+                                    Column(Modifier.weight(1f)) {Text((if(name==displayFont)"✓ " else "")+EditorFonts.label(name)+(if(name in recent)" · 최근" else ""));Text("가나다 Aa 123",fontFamily=androidx.compose.ui.text.font.FontFamily(face))}
+                                }
+                                IconToggleButton(name in favorites,{checked->favorites=if(checked)favorites+name else favorites-name;preferences.edit().putStringSet("favorites",favorites).apply()}) {Icon(if(name in favorites)Icons.Default.Star else Icons.Default.StarBorder,name+" 즐겨찾기")}
+                            }
+                        }
+                        IosDisclosureRow("기본 보기 글꼴",enabled=!busy) {displayFont="고정폭";preferences.edit().putString("font",displayFont).apply();fontList=false;if(s.format!=Format.MD||!preview)textController.restore()}
+                    }
+                } else {
+                    IosInspectorCard("보기 글꼴 · 크기") {
+                        IosDisclosureRow("글꼴 · $displayFont",enabled=!busy) {fontList=true}
+                        var sizeText by remember(displaySize) {mutableStateOf(displaySize.toInt().toString())}
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            FilledTonalIconButton({displaySize=(displaySize-1).coerceAtLeast(8f);preferences.edit().putFloat("size",displaySize).apply()},enabled=!busy) {Text("−")}
+                            OutlinedTextField(sizeText,{value->sizeText=value;value.toFloatOrNull()?.takeIf {it in 8f..72f}?.let {displaySize=it;preferences.edit().putFloat("size",it).apply()}},label={Text("보기 크기(sp)")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.weight(1f))
+                            FilledTonalIconButton({displaySize=(displaySize+1).coerceAtMost(72f);preferences.edit().putFloat("size",displaySize).apply()},enabled=!busy) {Text("＋")}
+                        }
+                        IosPillStrip(listOf(10,12,14,16,18,20,24,28,32).map {n->"$n" to {displaySize=n.toFloat();preferences.edit().putFloat("size",displaySize).apply()}},selected="${displaySize.toInt()}",enabled=!busy)
+                        Text("보기 설정 · TXT·Markdown 파일에는 글꼴·크기·색상 서식이 저장되지 않습니다.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState())) {listOf(10,12,14,16,18,20,24,28,32).forEach {n->Tool("$n"){displaySize=n.toFloat();preferences.edit().putFloat("size",displaySize).apply()}}}
-
-              }
             }
             "문단"->if(s.format==Format.MD) {
-                Row(Modifier.horizontalScroll(rememberScrollState())) {(1..6).forEach {level->Tool("제목 $level"){textController.markdown("heading$level")}}}
-                Row(Modifier.horizontalScroll(rememberScrollState())) {listOf("heading" to "제목","list" to "글머리표","number" to "번호","task" to "체크리스트","quote" to "인용").forEach {(id,label)->Tool(label){textController.markdown(id)}}}
-                Text("Markdown 구문으로 저장합니다. 글자색·장평·문단 정렬은 이 형식에 저장할 수 없습니다.",style=MaterialTheme.typography.bodySmall)
-            } else Text(if(s.format==Format.TXT)"TXT는 원문 텍스트와 줄바꿈을 보존합니다. 문단 서식은 지원하지 않습니다." else "PDF 문단 재배치와 줄 간격 변경은 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall)
-            "표"->if(s.format==Format.MD) {Tool("표 삽입"){textController.markdown("table")};Text("Markdown 표 구문을 삽입합니다. 셀 병합은 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall)}
-                else Text("이 파일 형식은 표 구조 편집을 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall)
-            "그림"->if(s.format==Format.PDF) {Text("페이지에서 그림을 드래그해 이동하고 오른쪽 아래 핸들로 크기를 바꿉니다.",style=MaterialTheme.typography.bodySmall);Row {Tool("적용",pdfController.apply);Tool("취소",pdfController.cancel);Tool("이미지 삭제",pdfController.deleteImage)};DocumentTools(s,null,vm,busy,page,navigate,"삽입"){ocr=true}}
-            "선택","페이지","주석","PDF 검색"->DocumentTools(s,null,vm,busy,page,navigate,if(panel=="PDF 검색")"보기" else if(panel=="선택")"주석" else panel!!){ocr=true}
-            "삽입"->if(s.format==Format.PDF) DocumentTools(s,null,vm,busy,page,navigate,"삽입"){ocr=true}
-                else Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    if(s.format==Format.MD) {Tool("링크"){textController.markdown("link")};Tool("코드 블록"){textController.markdown("block")};Tool("이미지 링크"){textController.markdown("image")};Tool("표 삽입"){textController.markdown("table")};Tool("구분선"){textController.markdown("rule")}}
-                    Tool("붙여넣기"){textController.clipboard(android.R.id.paste)}
-                    Tool("서식 없이 붙여넣기"){textController.clipboard(android.R.id.pasteAsPlainText)}
+                IosInspectorCard("제목 수준") {
+                    IosPillStrip((1..6).map {level->"제목 $level" to {textController.markdown("heading$level")}},enabled=!busy)
+                }
+                IosInspectorCard("목록 · 인용") {
+                    IosPillStrip(listOf("heading" to "제목","list" to "글머리표","number" to "번호","task" to "체크리스트","quote" to "인용").map {(id,label)->label to {textController.markdown(id)}},enabled=!busy)
+                    Text("Markdown 구문으로 저장합니다. 글자색·장평·문단 정렬은 이 형식에 저장할 수 없습니다.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else IosInspectorCard {Text(if(s.format==Format.TXT)"TXT는 원문 텍스트와 줄바꿈을 보존합니다. 문단 서식은 지원하지 않습니다." else "PDF 문단 재배치와 줄 간격 변경은 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall)}
+            "표"->if(s.format==Format.MD) IosInspectorCard("표") {
+                IosDisclosureRow("표 삽입",enabled=!busy){textController.markdown("table")}
+                Text("Markdown 표 구문을 삽입합니다. 셀 병합은 지원하지 않습니다.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            } else IosInspectorCard {Text("이 파일 형식은 표 구조 편집을 지원하지 않습니다.",style=MaterialTheme.typography.bodySmall)}
+            "그림"->if(s.format==Format.PDF) {
+                IosInspectorCard("선택한 그림") {
+                    Text("페이지에서 그림을 드래그해 이동하고 오른쪽 아래 핸들로 크기를 바꿉니다.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    IosSegmentedBar(listOf("적용" to pdfController.apply,"취소" to pdfController.cancel,"이미지 삭제" to pdfController.deleteImage),enabled=!busy)
+                }
+                IosInspectorCard("추가 도구") {DocumentTools(s,null,vm,busy,page,navigate,"삽입"){ocr=true}}
+            }
+            "선택","페이지","주석","PDF 검색"->IosInspectorCard {DocumentTools(s,null,vm,busy,page,navigate,if(panel=="PDF 검색")"보기" else if(panel=="선택")"주석" else panel!!){ocr=true}}
+            "삽입"->if(s.format==Format.PDF) IosInspectorCard {DocumentTools(s,null,vm,busy,page,navigate,"삽입"){ocr=true}}
+                else {
+                    if(s.format==Format.MD) IosInspectorCard("Markdown 삽입") {
+                        IosPillStrip(listOf(
+                            "링크" to {textController.markdown("link")},
+                            "코드 블록" to {textController.markdown("block")},
+                            "이미지 링크" to {textController.markdown("image")},
+                            "표 삽입" to {textController.markdown("table")},
+                            "구분선" to {textController.markdown("rule")}
+                        ),enabled=!busy)
+                    }
+                    IosInspectorCard("클립보드") {
+                        IosSegmentedBar(listOf(
+                            "붙여넣기" to {textController.clipboard(android.R.id.paste)},
+                            "서식 없이 붙여넣기" to {textController.clipboard(android.R.id.pasteAsPlainText)}
+                        ),enabled=!busy)
+                    }
                 }
             "편집","찾기"->{
-                Row(Modifier.horizontalScroll(rememberScrollState())) {Tool("복사"){textController.clipboard(android.R.id.copy)};Tool("잘라내기"){textController.clipboard(android.R.id.cut)};Tool("붙여넣기"){textController.clipboard(android.R.id.paste)};Tool("전체 선택"){textController.clipboard(android.R.id.selectAll)}}
-                Tool("검색·바꾸기"){search=true}
-                Text("${textStats.first}자 · ${textStats.second}줄",style=MaterialTheme.typography.bodySmall)
+                IosInspectorCard("클립보드") {
+                    IosSegmentedBar(listOf(
+                        "복사" to {textController.clipboard(android.R.id.copy)},
+                        "잘라내기" to {textController.clipboard(android.R.id.cut)},
+                        "붙여넣기" to {textController.clipboard(android.R.id.paste)},
+                        "전체 선택" to {textController.clipboard(android.R.id.selectAll)}
+                    ),enabled=!busy)
+                }
+                IosInspectorCard("검색 · 문서 정보") {
+                    IosDisclosureRow("검색·바꾸기",enabled=!busy){search=true}
+                    Text("${textStats.first}자 · ${textStats.second}줄",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(start=4.dp))
+                }
             }
             else->{
-                if(editing) Tool("보기") {vm.readDocument();panel=null}
-                if(editing)Tool("별도 필기"){ink=!ink;panel=null}
+                if(editing) IosInspectorCard("작업 모드") {
+                    IosSegmentedBar(listOf("보기" to {vm.readDocument();panel=null},"별도 필기" to {ink=!ink;panel=null},"문자 인식" to {ocr=true}),enabled=!busy)
+                }
                 if(s.format!=Format.PDF) {
-                    if(s.format!=Format.MD||!preview) Row(Modifier.horizontalScroll(rememberScrollState())) {Tool("복사"){textController.clipboard(android.R.id.copy)};if(editing)Tool("잘라내기"){textController.clipboard(android.R.id.cut)};Tool("전체 선택"){textController.clipboard(android.R.id.selectAll)}}
-                    if(editing)Tool("검색·바꾸기"){search=true}
-                    Row {Tool("문서 맨 위"){if(s.format==Format.MD&&preview)markdownController.navigate(false) else textController.navigate(false)};Tool("문서 맨 아래"){if(s.format==Format.MD&&preview)markdownController.navigate(true) else textController.navigate(true)}}
-                    if(s.format==Format.MD) Tool(if(preview)if(editing)"원문 편집" else "원본 Markdown 보기" else "미리보기"){preview=!preview;panel=null}
-                    if(editing)Tool("저장 인코딩"){encoding=true}
-                    Tool("보기 글꼴·크기"){panel="글자"}
-                    if(s.format!=Format.MD||!preview) Row(verticalAlignment=Alignment.CenterVertically) {Checkbox(wrap,{wrap=it;preferences.edit().putBoolean("wrap",it).apply()});Text("자동 줄바꿈")}
-                    Row(verticalAlignment=Alignment.CenterVertically) {Checkbox(dark,{dark=it;preferences.edit().putBoolean("dark",it).apply()});Text("어두운 보기")}
-                    TextButton({preferences.edit().remove("dark").apply();dark=systemDark}){Text("기기 색상 설정 따르기")}
-                    if(s.format!=Format.MD||!preview) Row(verticalAlignment=Alignment.CenterVertically) {Checkbox(lineNumbers,{lineNumbers=it;preferences.edit().putBoolean("lineNumbers",it).apply()});Text("줄 번호")}
-                    Text("${textStats.first}자 · ${textStats.second}줄",style=MaterialTheme.typography.bodySmall)
-                } else {
-                    if(!editing) Row(verticalAlignment=Alignment.CenterVertically) {Checkbox(continuous,{readingAnchorPage=page;readingOffset=0;continuous=it;readerPreferences.edit().putString(s.id+":pdf-layout-v2",if(it)"continuous" else "single").apply()},modifier=Modifier.testTag("pdf-continuous-toggle"));Text("연속 페이지 보기")}
-                    Row(verticalAlignment=Alignment.CenterVertically) {Tool("이전 페이지"){navigate(page-1)};Text("${page+1} / ${s.pdf!!.pages}");Tool("다음 페이지"){navigate(page+1)}}
-                    Row {Tool("첫 페이지"){navigate(0);panel=null};Tool("마지막 페이지"){navigate(s.pdf!!.pages-1);panel=null}}
-                    var pageInput by remember(page) {mutableStateOf((page+1).toString())}
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        OutlinedTextField(pageInput,{pageInput=it},label={Text("페이지 번호")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.weight(1f))
-                        Tool("이동"){pageInput.toIntOrNull()?.takeIf {it in 1..s.pdf!!.pages}?.let {navigate(it-1);panel=null}}
+                    if(s.format!=Format.MD||!preview) IosInspectorCard("편집 · 이동") {
+                        IosSegmentedBar(buildList {
+                            add("복사" to {textController.clipboard(android.R.id.copy)})
+                            if(editing) add("잘라내기" to {textController.clipboard(android.R.id.cut)})
+                            add("전체 선택" to {textController.clipboard(android.R.id.selectAll)})
+                        },enabled=!busy)
+                        IosSegmentedBar(listOf(
+                            "문서 맨 위" to {if(s.format==Format.MD&&preview)markdownController.navigate(false) else textController.navigate(false)},
+                            "문서 맨 아래" to {if(s.format==Format.MD&&preview)markdownController.navigate(true) else textController.navigate(true)}
+                        ),enabled=!busy)
+                        if(editing) IosDisclosureRow("검색·바꾸기",enabled=!busy){search=true}
+                    } else IosInspectorCard("문서 이동") {
+                        IosSegmentedBar(listOf(
+                            "문서 맨 위" to {markdownController.navigate(false)},
+                            "문서 맨 아래" to {markdownController.navigate(true)}
+                        ),enabled=!busy)
                     }
-                    Row(verticalAlignment=Alignment.CenterVertically) {Tool("축소"){pdfController.setZoom(pdfController.zoom-.25f)};Text("${(pdfController.zoom*100).toInt()}%");Tool("확대"){pdfController.setZoom(pdfController.zoom+.25f)};Tool("너비 맞춤"){pdfController.setZoom(1f)};Tool("전체 페이지 맞춤"){panel=null;viewerScope.launch {withFrameNanos{};withFrameNanos{};pdfController.fitPage()}}}
-                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                        listOf(0.75f to "75%",1f to "100%",1.5f to "150%",2f to "200%",3f to "300%").forEach {(value,label)->
-                            Tool(label){pdfController.setZoom(value)}
+                    IosInspectorCard("화면 · 글꼴") {
+                        if(s.format==Format.MD) IosDisclosureRow(if(preview)if(editing)"원문 편집" else "원본 Markdown 보기" else "미리보기",enabled=!busy){preview=!preview;panel=null}
+                        IosDisclosureRow("보기 글꼴·크기",enabled=!busy){panel="글자"}
+                        if(editing) IosDisclosureRow("저장 인코딩",enabled=!busy){encoding=true}
+                        if(s.format!=Format.MD||!preview) IosToggleRow("자동 줄바꿈",wrap,{wrap=it;preferences.edit().putBoolean("wrap",it).apply()})
+                        IosToggleRow("어두운 보기",dark,{dark=it;preferences.edit().putBoolean("dark",it).apply()})
+                        if(s.format!=Format.MD||!preview) IosToggleRow("줄 번호",lineNumbers,{lineNumbers=it;preferences.edit().putBoolean("lineNumbers",it).apply()})
+                        IosDisclosureRow("기기 색상 설정 따르기",enabled=!busy){preferences.edit().remove("dark").apply();dark=systemDark}
+                    }
+                    Text("${textStats.first}자 · ${textStats.second}줄 · "+(if(s.dirty)"수정됨 · 작업 복사본 자동 저장" else "변경 사항 없음"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp))
+                } else {
+                    IosInspectorCard("페이지 이동") {
+                        if(!editing) IosToggleRow("연속 페이지 보기",continuous,{readingAnchorPage=page;readingOffset=0;continuous=it;readerPreferences.edit().putString(s.id+":pdf-layout-v2",if(it)"continuous" else "single").apply()},switchModifier=Modifier.testTag("pdf-continuous-toggle"))
+                        IosSegmentedBar(listOf("첫 페이지" to {navigate(0);panel=null},"이전 페이지" to {navigate(page-1)},"다음 페이지" to {navigate(page+1)},"마지막 페이지" to {navigate(s.pdf!!.pages-1);panel=null}),enabled=!busy)
+                        var pageInput by remember(page) {mutableStateOf((page+1).toString())}
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(pageInput,{pageInput=it},label={Text("페이지 번호")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.weight(1f))
+                            FilledTonalButton({pageInput.toIntOrNull()?.takeIf {it in 1..s.pdf!!.pages}?.let {navigate(it-1);panel=null}},enabled=!busy) {Text("이동")}
                         }
                     }
-                    Tool("PDF 검색"){panel="PDF 검색"}
-                    if(editing){Row{Tool("페이지 도구"){panel="페이지"};Tool("주석"){panel="주석"}};DocumentTools(s,null,vm,busy,page,navigate,"편집"){ocr=true}}
+                    IosInspectorCard("확대 · 배율 (${(pdfController.zoom*100).toInt()}%)") {
+                        IosSegmentedBar(listOf(
+                            "축소" to {pdfController.setZoom(pdfController.zoom-.25f)},
+                            "너비 맞춤" to {pdfController.setZoom(1f)},
+                            "전체 페이지 맞춤" to {panel=null;viewerScope.launch {withFrameNanos{};withFrameNanos{};pdfController.fitPage()}},
+                            "확대" to {pdfController.setZoom(pdfController.zoom+.25f)}
+                        ),enabled=!busy)
+                        IosPillStrip(listOf(0.75f to "75%",1f to "100%",1.5f to "150%",2f to "200%",3f to "300%").map {(value,label)->label to {pdfController.setZoom(value)}},selected="${(pdfController.zoom*100).toInt()}%",enabled=!busy)
+                    }
+                    IosInspectorCard("검색 · 편집") {
+                        IosDisclosureRow("PDF 검색",enabled=!busy){panel="PDF 검색"}
+                        if(editing) {
+                            IosSegmentedBar(listOf("페이지 도구" to {panel="페이지"},"주석" to {panel="주석"}),enabled=!busy)
+                            DocumentTools(s,null,vm,busy,page,navigate,"편집"){ocr=true}
+                        }
+                    }
+                    Text(if(s.dirty)"수정됨 · 원본과 분리된 작업 복사본에 자동 저장" else "변경 사항 없음",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp))
                 }
-                if(editing)Tool("문자 인식"){ocr=true}
-                Text(if(s.dirty)"수정됨 · 원본과 분리된 작업 복사본에 자동 저장" else "변경 사항 없음",style=MaterialTheme.typography.bodySmall)
             }
           }
         }

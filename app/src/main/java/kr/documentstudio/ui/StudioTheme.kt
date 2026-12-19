@@ -15,12 +15,32 @@ private fun activity(context: Context): Activity?=when(context){is Activity->con
 
 /** The shared native chrome follows the OS; document paper and saved formatting are untouched. */
 @Composable
-fun StudioTheme(accent: Color=Color(0xFF2858A5),content: @Composable ()->Unit) {
+fun StudioTheme(accent: Color=Color(0xFF007AFF),content: @Composable ()->Unit) {
     val dark=isSystemInDarkTheme()
     val view=LocalView.current
-    val scheme=if(dark)darkColorScheme(primary=lerp(accent,Color.White,.45f),secondary=Color(0xFFB8C8DF),
-        background=Color(0xFF11151C),surface=Color(0xFF191E27),surfaceContainer=Color(0xFF242B36))
-        else lightColorScheme(primary=accent,secondary=Color(0xFF596A82),background=Color(0xFFF3F5FA),surface=Color.White,surfaceContainer=Color(0xFFEEF1F7))
+    val scheme=if(dark)darkColorScheme(
+        primary=lerp(accent,Color.White,.42f),
+        secondary=Color(0xFFAEAEB2),
+        background=Color(0xFF0E1014),
+        surface=Color(0xFF1C1C1E),
+        surfaceContainerLowest=Color(0xFF141518),
+        surfaceContainerLow=Color(0xFF1C1C1E),
+        surfaceContainer=Color(0xFF242529),
+        surfaceContainerHigh=Color(0xFF2C2C2E),
+        surfaceContainerHighest=Color(0xFF3A3A3C),
+        outlineVariant=Color(0xFF38383A)
+    ) else lightColorScheme(
+        primary=accent,
+        secondary=Color(0xFF636366),
+        background=Color(0xFFF2F2F7),
+        surface=Color.White,
+        surfaceContainerLowest=Color.White,
+        surfaceContainerLow=Color(0xFFF7F7FA),
+        surfaceContainer=Color(0xFFECECF1),
+        surfaceContainerHigh=Color(0xFFE5E5EA),
+        surfaceContainerHighest=Color(0xFFDCDCE2),
+        outlineVariant=Color(0xFFD1D1D6)
+    )
     SideEffect {activity(view.context)?.window?.let {window->
         WindowCompat.getInsetsController(window,view).apply {isAppearanceLightStatusBars=!dark;isAppearanceLightNavigationBars=!dark}
     }}
