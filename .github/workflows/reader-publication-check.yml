@@ -1,0 +1,27 @@
+name: Check reader preview publication scripts
+on:
+  push:
+    branches: [codex/hangul-mobile-editing]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: contains(github.event.head_commit.message, '[reader-publication-check]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate publication code and current acceptance gates
+        run: |
+          python3 - <<'PYCODE'
+          import pathlib,re,textwrap,ast
+          p=pathlib.Path('.github/workflows/publish-reader-preview.yml').read_text()
+          blocks=re.findall(r"(?m)^([ ]*)python3 - <<'PY'\n(.*?)^\1PY[ \t]*$",p,re.S)
+          assert len(blocks)==4,len(blocks)
+          for _,body in blocks:ast.parse(textwrap.dedent(body))
+          assert "'tests':73" in p and "'core':133" in p and "versionCode']==22" in p
+          assert 'fitAfterZoomRestoresLastSlide' in p and 'afterReleaseMotion' in p
+          assert 'viewport-memory' not in p and 'fit_dir' not in p
+          for path in ['scripts/package-mobile-release.py','scripts/test-mobile-installation.py','scripts/prepare-viewer-fixtures.py']:
+              ast.parse(pathlib.Path(path).read_text())
+          print('READER_PUBLICATION_SCRIPTS_VALID',len(blocks))
+          PYCODE

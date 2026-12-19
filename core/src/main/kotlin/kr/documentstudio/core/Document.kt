@@ -44,23 +44,23 @@ data class TextContent(val text: String, val charset: String = "UTF-8", val bom:
             }
             val text = Charset.forName(encoding).newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes, skip, bytes.size - skip)).toString()
-            require(!text.contains('\u0000')) { "지원하지 않는 바이너리 파일입니다." }
+            require(text.none {it<' ' && it!='\t' && it!='\r' && it!='\n' && it!='\u000c' && it!='\u001b' && it!='\b'}) { "지원하지 않는 바이너리 파일입니다." }
             return TextContent(text, encoding, skip > 0)
         }
     }
 }
 
 object FormatDetector {
-    fun detect(file: File, name: String, mime: String? = null, encoding: String = "UTF-8"): Format {
+    data class Detection(val format: Format,val text: TextContent?=null)
+    fun detect(file: File, name: String, mime: String? = null, encoding: String = "UTF-8"): Format = inspect(file,name,mime,encoding).format
+    fun inspect(file: File, name: String, mime: String? = null, encoding: String = "UTF-8"): Detection {
         val head = file.inputStream().use { stream -> ByteArray(1024).let { b -> b.copyOf(stream.read(b).coerceAtLeast(0)) } }
-        if (head.toString(Charsets.ISO_8859_1).contains("%PDF-")) return Format.PDF
+        if (Regex("(?m)^%PDF-[0-9]\\.[0-9]").containsMatchIn(head.toString(Charsets.ISO_8859_1))) return Detection(Format.PDF)
         if (head.take(8) == listOf(0xD0.toByte(), 0xCF.toByte(), 0x11.toByte(), 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A.toByte(), 0xE1.toByte()))
-            return LegacyDocument.detect(file)
-        if (head.size > 1 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()) return PackageDocument.open(file).format
-        val ext = name.substringAfterLast('.', "").lowercase()
-        require(ext in listOf("txt", "md", "markdown") || mime?.startsWith("text/") == true) { "파일 헤더와 컨테이너가 지원 형식에 해당하지 않습니다." }
-        TextContent.decode(file.readBytes(), encoding)
-        return if (ext in listOf("md", "markdown") || mime == "text/markdown") Format.MD else Format.TXT
+            return Detection(LegacyDocument.detect(file))
+        if (head.size > 1 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()) return Detection(PackageDocument.open(file).format)
+        require(TextFiles.accepts(name,mime)) { "파일 헤더와 컨테이너가 지원 형식에 해당하지 않습니다." }
+        return Detection(if(TextFiles.isMarkdown(name,mime)) Format.MD else Format.TXT,TextFiles.read(file,encoding))
     }
 }
 
