@@ -30,10 +30,12 @@ for abi in ('arm64-v8a','x86_64'):
     apk=root/'artifacts/mobile-build'/(abi+'.apk')
     assert apk.stat().st_size<300_000_000,(abi,apk.stat().st_size)
     signature=subprocess.check_output([str(tools/'apksigner'),'verify','--verbose','--print-certs',str(apk)],text=True)
-    (ci/(abi+'-signature.txt')).write_text(signature)
-    assert 'Verified using v1 scheme (JAR signing): true' in signature,signature
-    assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in signature,signature
+    signature_all=subprocess.check_output([str(tools/'apksigner'),'verify','--verbose','--min-sdk-version','21',str(apk)],text=True)
+    (ci/(abi+'-signature.txt')).write_text(signature+'\n--- min-sdk-version 21 ---\n'+signature_all)
     assert 'Verified using v3 scheme (APK Signature Scheme v3): true' in signature,signature
+    assert 'Verified using v1 scheme (JAR signing): true' in signature_all,signature_all
+    assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in signature_all,signature_all
+    assert 'Verified using v3 scheme (APK Signature Scheme v3): true' in signature_all,signature_all
     assert 'CN=Android Debug' not in signature,signature
     subprocess.run([str(tools/'zipalign'),'-c','-P','16','4',str(apk)],check=True)
     manifest=subprocess.check_output([str(tools/'aapt2'),'dump','badging',str(apk)],text=True)
