@@ -1,3 +1,22 @@
+# 문서 스튜디오 0.8.16-preview
+
+기존 7개 형식 문서 편집·애플 iPhone 스타일 편집 도구 레이아웃·부드러운 GPU 확대·개발 파일 열기·서명·로컬 변환·안전 저장/복구 엔진을 유지하면서 **모바일 APK 다운로드·설치 오류를 해결(압축 Release APK 213.19MB·비디버그 v1+v2+v3 서명·디버그 테스트 컴포넌트 제거)**한 프리뷰입니다.
+
+[휴대폰용 ARM64 APK (213.19MB)](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.16-preview/document-studio-0.8.16-preview-arm64-v8a.apk) · [전체 소스 ZIP](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.16-preview/document-studio-0.8.16-preview-source.zip) · [다운로드·설치 오류 수정 보고서](docs/RELEASE_INSTALL_FIX_RESULTS.md) · [Release·검증 ZIP·해시·패치·Git 이력](https://github.com/Ch-wook/File_Translator/releases/tag/v0.8.16-preview)
+
+네이티브 `.so` 및 `.dex` 압축 패키징(`useLegacyPackaging`)을 적용해 ARM64 APK 용량을 `430.53MB`에서 **`213.19MB`**(`213,189,419 bytes`)로 **50.5% 절감**(16KB ELF 정렬 유지)했고, 배포용 APK를 `assembleDebug`에서 진짜 **`assembleRelease`**(`android:debuggable="false"`, 디버그 테스트 Provider/Service 6개·`ui-test-manifest` 완전 제거)로 전환했으며, `CN=Android Debug` 임시 키 대신 비디버그 RSA-2048 서명과 **APK 서명 스키마 v1·v2·v3 3종 전체 활성화**를 적용했습니다.
+
+Android 35 x86_64 에뮬레이터 **73건**, 단위 **182건**(core 133·Office 2·app 47), JavaScript **29건**, 실제 Release APK 설치·`MainActivity` 실행·`debuggable=false` 확인·재설치·기존 `0.8.15-preview` 공존 검사 통과(실패·오류·건너뜀 0).
+
+같은 에뮬레이터 순차 비교에서 PDF 스크롤 중앙값 `45.05→44.56ms`·p95 `100.89→88.87ms`, TXT 이동 거리 `5,544→8,668px`(중앙값 `39.16→71.33ms`, 소프트웨어 GPU 관성 구간 포함)를 기록했습니다. [세부 측정값·개선 내역·남은 제한](docs/RELEASE_INSTALL_FIX_RESULTS.md)을 함께 확인하세요.
+
+휴대폰용 ARM64 APK는 **문서 스튜디오 0.8.16 프리뷰**(`kr.documentstudio.releasepreview`, versionCode 26)로 기존 0.8.15 앱과 별도 설치됩니다. 앱 내장 브라우저 대신 Chrome·삼성 인터넷 브라우저에서 직접 다운로드하는 것을 권장합니다. Android 10+ 64비트, Office 기능은 Android 11+입니다.
+
+[공개 다운로드·크기·SHA-256·기존 0.8.15 보존 확인서](docs/releases/0.8.16-preview-download-verification.json) — 10개 자산 확인 완료.
+
+<details>
+<summary>0.8.15 및 이전 구현·배포 기록</summary>
+
 # 문서 스튜디오 0.8.15-preview
 
 기존 7개 형식 문서 편집·개발 파일 열기·서명·로컬 변환·부드러운 GPU 확대·안전 저장/복구 엔진을 유지하면서 **애플 아이폰(iOS Pages·Notes·iWork) 스타일로 전체 편집 도구 레이아웃을 전면 최적화**한 개발 서명 프리뷰입니다.
@@ -273,6 +292,8 @@ node scripts/tests/hangul-mobile.cjs
 [사용 안내](docs/USER_GUIDE.md) · [한글 엔진 출처](web/hangul/PROVENANCE.md) · [Office 엔진 출처](officeruntime/PROVENANCE.md) · [오픈소스 고지](docs/THIRD_PARTY.md)
 
 0.7.0 이하 문서와 테스트 수는 과거 기록입니다. 이번 버전의 실기기 검증 결과로 합산하지 않습니다.
+
+</details>
 
 </details>
 
