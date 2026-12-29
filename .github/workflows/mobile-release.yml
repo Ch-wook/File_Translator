@@ -90,33 +90,50 @@ jobs:
           node scripts/tests/signature-conversion.cjs 2>&1 | tee artifacts/ci/signature-conversion.log
           python3 scripts/verify-signature-conversion.py
           ./gradlew :core:verifyVisualRoundTrip :core:verifyMobileRoundTrip --configure-on-demand --max-workers=2 --console=plain 2>&1 | tee artifacts/ci/roundtrip.log
-      - name: Configured private signing key, if available
+      - name: Configure private or preview non-debug signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.STUDIO_KEYSTORE_B64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STUDIO_STORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.STUDIO_KEY_ALIAS }}
+          SECRET_KEY_PASSWORD: ${{ secrets.STUDIO_KEY_PASSWORD }}
         run: |
           python3 - <<'PY'
-          import base64,os,pathlib
+          import base64,os,pathlib,secrets,subprocess
+          env_file=pathlib.Path(os.environ['GITHUB_ENV'])
           if os.environ.get('KEYSTORE_BASE64'):
               path=pathlib.Path(os.environ['RUNNER_TEMP'])/'studio-signing.jks'
               path.write_bytes(base64.b64decode(os.environ['KEYSTORE_BASE64'],validate=True));path.chmod(0o600)
-              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('STUDIO_KEYSTORE='+str(path)+'\n')
+              store_pw=os.environ['SECRET_STORE_PASSWORD']
+              alias=os.environ['SECRET_KEY_ALIAS']
+              key_pw=os.environ['SECRET_KEY_PASSWORD']
+          else:
+              path=pathlib.Path(os.environ['RUNNER_TEMP'])/'studio-preview-signing.p12'
+              store_pw=secrets.token_urlsafe(24)
+              key_pw=store_pw
+              alias='document-studio-preview'
+              print('::add-mask::'+store_pw,flush=True)
+              subprocess.run([
+                  'keytool','-genkeypair','-v',
+                  '-keystore',str(path),'-storetype','PKCS12',
+                  '-storepass',store_pw,'-keypass',key_pw,
+                  '-alias',alias,'-keyalg','RSA','-keysize','2048','-validity','9125',
+                  '-dname','CN=Document Studio Preview, O=Document Studio, L=Seoul, C=KR'
+              ],check=True)
+              path.chmod(0o600)
+          with env_file.open('a') as f:
+              f.write(f'STUDIO_KEYSTORE={path}\n')
+              f.write(f'STUDIO_STORE_PASSWORD={store_pw}\n')
+              f.write(f'STUDIO_KEY_ALIAS={alias}\n')
+              f.write(f'STUDIO_KEY_PASSWORD={key_pw}\n')
           PY
-      - name: Unit tests, lint and ARM64 phone APK
-        env:
-          STUDIO_STORE_PASSWORD: ${{ secrets.STUDIO_STORE_PASSWORD }}
-          STUDIO_KEY_ALIAS: ${{ secrets.STUDIO_KEY_ALIAS }}
-          STUDIO_KEY_PASSWORD: ${{ secrets.STUDIO_KEY_PASSWORD }}
+      - name: Unit tests, lint and ARM64 phone Release APK
         run: |
-          ./gradlew -PstudioAbi=arm64-v8a :officeruntime:testDebugUnitTest :app:assembleDebug :app:lintDebug --max-workers=2 --console=plain 2>&1 | tee artifacts/ci/gradle-arm64.log
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/mobile-build/arm64-v8a.apk
-      - name: x86_64 APK and instrumentation
-        env:
-          STUDIO_STORE_PASSWORD: ${{ secrets.STUDIO_STORE_PASSWORD }}
-          STUDIO_KEY_ALIAS: ${{ secrets.STUDIO_KEY_ALIAS }}
-          STUDIO_KEY_PASSWORD: ${{ secrets.STUDIO_KEY_PASSWORD }}
+          ./gradlew -PstudioAbi=arm64-v8a :officeruntime:testDebugUnitTest :app:assembleRelease :app:lintDebug --max-workers=2 --console=plain 2>&1 | tee artifacts/ci/gradle-arm64.log
+          cp app/build/outputs/apk/release/app-release.apk artifacts/mobile-build/arm64-v8a.apk
+      - name: x86_64 Release APK and instrumentation
         run: |
-          ./gradlew -PstudioAbi=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest --max-workers=2 --console=plain 2>&1 | tee artifacts/ci/gradle-x86.log
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/mobile-build/x86_64.apk
+          ./gradlew -PstudioAbi=x86_64 :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --max-workers=2 --console=plain 2>&1 | tee artifacts/ci/gradle-x86.log
+          cp app/build/outputs/apk/release/app-release.apk artifacts/mobile-build/x86_64.apk
       - name: Preserve both APKs and their tested engine before acceptance packaging
         uses: actions/upload-artifact@v4
         with:
@@ -137,11 +154,8 @@ jobs:
         continue-on-error: true
         env:
           STUDIO_ABI: x86_64
-          STUDIO_PACKAGE: kr.documentstudio.ioseditpreview
+          STUDIO_PACKAGE: kr.documentstudio.releasepreview
           MODE_TEST_CLASSES: kr.documentstudio.DeveloperFileReadingTest,kr.documentstudio.SaveProcessRecoveryTest,kr.documentstudio.QualityUiTest,kr.documentstudio.BackupSafetyTest,kr.documentstudio.EncryptedBackupIntegrationTest,kr.documentstudio.ReadingUxTest,kr.documentstudio.ViewerNavigationTest,kr.documentstudio.DocumentTreeTest,kr.documentstudio.ConversionIntegrationTest,kr.documentstudio.PdfAnnotationsTest,kr.documentstudio.PdfImageEditingTest,kr.documentstudio.PdfInkAppearanceTest,kr.documentstudio.PdfMarkupUiTest,kr.documentstudio.MarkdownUiTest,kr.documentstudio.CommonMobileUiTest,kr.documentstudio.NativeOfficeFontTest,kr.documentstudio.DocumentOpenRegressionTest,kr.documentstudio.P0ModeUiTest,kr.documentstudio.OfficeDefaultRoutingTest,kr.documentstudio.NativeHangulModeSmokeTest,kr.documentstudio.NativeOfficeModeSmokeTest,kr.documentstudio.NativeHangulEditingTest
-          STUDIO_STORE_PASSWORD: ${{ secrets.STUDIO_STORE_PASSWORD }}
-          STUDIO_KEY_ALIAS: ${{ secrets.STUDIO_KEY_ALIAS }}
-          STUDIO_KEY_PASSWORD: ${{ secrets.STUDIO_KEY_PASSWORD }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

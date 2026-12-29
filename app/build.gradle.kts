@@ -3,14 +3,14 @@ android {
     namespace = "kr.documentstudio"
     compileSdk = 36
     defaultConfig {
-        applicationId = "kr.documentstudio.ioseditpreview"
+        applicationId = "kr.documentstudio.releasepreview"
         minSdk = 29
         targetSdk = 36
         val phoneAbi = providers.gradleProperty("studioAbi").orNull
         require(phoneAbi == null || phoneAbi in listOf("arm64-v8a", "x86_64")) { "Unsupported studioAbi" }
         ndk { abiFilters += phoneAbi?.let { listOf(it) } ?: listOf("arm64-v8a", "x86_64") }
-        versionCode = 25
-        versionName = "0.8.15-preview"
+        versionCode = 26
+        versionName = "0.8.16-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     sourceSets.getByName("main").assets.srcDir(rootProject.file(".engine-cache/hangul/runtime"))
@@ -21,6 +21,11 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs.getByName("debug") {
+        enableV1Signing = true
+        enableV2Signing = true
+        enableV3Signing = true
+    }
     val keystore = System.getenv("STUDIO_KEYSTORE")
     if (!keystore.isNullOrBlank()) {
         val releaseSigning = signingConfigs.create("studioRelease") {
@@ -28,11 +33,23 @@ android {
             storePassword = requireNotNull(System.getenv("STUDIO_STORE_PASSWORD"))
             keyAlias = requireNotNull(System.getenv("STUDIO_KEY_ALIAS"))
             keyPassword = requireNotNull(System.getenv("STUDIO_KEY_PASSWORD"))
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
         buildTypes.getByName("release").signingConfig = releaseSigning
         buildTypes.getByName("debug").signingConfig = releaseSigning
     }
-    packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE", "META-INF/LICENSE.txt", "META-INF/NOTICE", "META-INF/NOTICE.txt", "META-INF/versions/**", "META-INF/services/javax.xml.stream.*"); jniLibs.keepDebugSymbols += "**/*.so" }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/*.so"
+        }
+        dex {
+            useLegacyPackaging = true
+        }
+        resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE", "META-INF/LICENSE.txt", "META-INF/NOTICE", "META-INF/NOTICE.txt", "META-INF/versions/**", "META-INF/services/javax.xml.stream.*")
+    }
 }
 dependencies {
     testImplementation("junit:junit:4.13.2")

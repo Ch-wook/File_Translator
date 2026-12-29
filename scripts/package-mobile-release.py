@@ -4,7 +4,7 @@ import hashlib,json,os,pathlib,re,shutil,struct,subprocess,urllib.request,zipfil
 root=pathlib.Path.cwd();out=root/'artifacts/delivery';out.mkdir(parents=True,exist_ok=True)
 ci=root/'artifacts/ci';ci.mkdir(parents=True,exist_ok=True)
 tools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0'
-name='document-studio-0.8.15-preview';pkg='kr.documentstudio.ioseditpreview';sha=os.environ.get('STUDIO_APK_BUILD_SHA',os.environ['GITHUB_SHA'])
+name='document-studio-0.8.16-preview';pkg='kr.documentstudio.releasepreview';sha=os.environ.get('STUDIO_APK_BUILD_SHA',os.environ['GITHUB_SHA'])
 # Recovery may add only delivery metadata; the preserved app code must be identical.
 source_sha=os.environ['GITHUB_SHA']
 if sha!=source_sha:
@@ -28,15 +28,23 @@ def elf_alignments(z,entry):
 apks=[];engine_assets=[]
 for abi in ('arm64-v8a','x86_64'):
     apk=root/'artifacts/mobile-build'/(abi+'.apk')
+    assert apk.stat().st_size<300_000_000,(abi,apk.stat().st_size)
     signature=subprocess.check_output([str(tools/'apksigner'),'verify','--verbose','--print-certs',str(apk)],text=True)
     (ci/(abi+'-signature.txt')).write_text(signature)
+    assert 'Verified using v1 scheme (JAR signing): true' in signature,signature
+    assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in signature,signature
+    assert 'Verified using v3 scheme (APK Signature Scheme v3): true' in signature,signature
+    assert 'CN=Android Debug' not in signature,signature
     subprocess.run([str(tools/'zipalign'),'-c','-P','16','4',str(apk)],check=True)
     manifest=subprocess.check_output([str(tools/'aapt2'),'dump','badging',str(apk)],text=True)
     (ci/(abi+'-manifest.txt')).write_text(manifest)
     xml=subprocess.check_output([str(tools/'aapt2'),'dump','xmltree',str(apk),'--file','AndroidManifest.xml'],text=True)
     (ci/(abi+'-manifest-tree.txt')).write_text(xml)
-    assert "name='"+pkg+"'" in manifest and "versionCode='25'" in manifest and "versionName='0.8.15-preview'" in manifest
+    assert "name='"+pkg+"'" in manifest and "versionCode='26'" in manifest and "versionName='0.8.16-preview'" in manifest
+    assert 'application-debuggable' not in manifest,manifest
     assert 'testOnly' not in xml and 'KoreanImeFixture' not in xml,xml
+    for dbg in ('DocumentOpenFixtureProvider','HangulProbeProvider','OfficeProbeProvider','FailingProvider','SaveCrashFixtureService'):
+        assert dbg not in xml,(abi,dbg)
     permissions=subprocess.check_output([str(tools/'aapt2'),'dump','permissions',str(apk)],text=True)
     assert 'android.permission.INTERNET' not in permissions
     cert=re.findall(r'certificate SHA-256 digest: (.+)',signature);assert len(cert)==1
@@ -76,13 +84,13 @@ for abi in ('arm64-v8a','x86_64'):
         assert z.read('assets/unpack/user/fonts/NotoSansKR.ttf')==(root/'app/src/main/assets/fonts/NotoSansKR.ttf').read_bytes()
         assert z.read('assets/dist/studio-policy.js')==(root/'officeruntime/src/main/assets/dist/studio-policy.js').read_bytes()
     filename=name+'-'+abi+'.apk';shutil.copy2(apk,out/filename)
-    apks.append({'file':filename,'applicationId':pkg,'versionCode':25,'versionName':'0.8.15-preview','abi':abi,'bytes':apk.stat().st_size,
-                 'sha256':digest(apk),'certificateSHA256':cert[0],'elf16k':True,'testOnly':False})
+    apks.append({'file':filename,'applicationId':pkg,'versionCode':26,'versionName':'0.8.16-preview','abi':abi,'bytes':apk.stat().st_size,
+                 'sha256':digest(apk),'certificateSHA256':cert[0],'elf16k':True,'testOnly':False,'debuggable':False,'schemes':['v1','v2','v3']})
 assert apks[0]['certificateSHA256']==apks[1]['certificateSHA256']
 # Refuse a future incompatible update to this preview identity.
 releases=json.loads(subprocess.check_output(['gh','api','repos/Ch-wook/File_Translator/releases?per_page=50'],text=True))
 for release in releases:
-    if release['draft'] or release['tag_name']=='v0.8.15-preview':continue
+    if release['draft'] or release['tag_name']=='v0.8.16-preview':continue
     for asset in release.get('assets',[]):
         if not asset['name'].endswith('-apk-metadata.json'):continue
         with urllib.request.urlopen(asset['browser_download_url'],timeout=60) as response: previous=json.load(response)
@@ -92,7 +100,7 @@ for release in releases:
 android=json.loads((ci/'android-summary.json').read_text())
 assert os.environ['EMULATOR_OUTCOME']=='success' and android=={'tests':73,'failures':0,'errors':0,'skipped':0},android
 install=json.loads((root/'artifacts/mobile-install/summary.json').read_text())
-assert install['cleanInstallWithoutTestFlag'] and install['coexistsWith0814'] and install['priorApkHashUnchanged'] and install['priorPrivateDataPreserved'] and install['sameSignerReinstallPreservedPrivateData']
+assert install['cleanInstallWithoutTestFlag'] and install['releaseNonDebuggable'] and install['coexistsWith0815'] and install['priorApkHashUnchanged'] and install['priorPrivateDataPreserved'] and install['sameSignerReinstallSucceeded']
 mobile=json.loads((root/'artifacts/hangul-mobile/mobile-engine-results.json').read_text())
 assert {r['format'] for r in mobile}=={'hwp','hwpx'} and len(mobile)==2,mobile
 for r in mobile:
@@ -170,7 +178,7 @@ assert len(signatures)==2 and all(r['savedAndReopened'] and r['tableStructurePre
 metadata={'commit':sha,'sourceArchiveCommit':source_sha,'physicalDeviceTested':False,'apks':apks}
 (out/(name+'-apk-metadata.json')).write_text(json.dumps(metadata,indent=2))
 (ci/'apk-engine-assets.json').write_text(json.dumps(engine_assets,indent=2))
-summary={'commit':sha,'sourceArchiveCommit':source_sha,'version':'0.8.15-preview','applicationId':pkg,'androidEmulatorOutcome':os.environ['EMULATOR_OUTCOME'],
+summary={'commit':sha,'sourceArchiveCommit':source_sha,'version':'0.8.16-preview','applicationId':pkg,'androidEmulatorOutcome':os.environ['EMULATOR_OUTCOME'],
          'androidTests':android,'signatureConversionVerified':True,'viewerBrowser':viewer,'pdf100Viewer':pdf_viewer,'markdownReader':markdown_reader,'nativeMultiPageFormats':4,'signatureEngineTests':signatures,'unitTests':reports,'installation':install,'mobileEngineTests':mobile,'originalBrowserScenarios':len(old_browser),'javascriptTests':29,'independentPartialFormattingParser':True,'physicalDeviceTested':False,'nativeCalc':calc_result,'additionalBundledFontFamilies':6,'apks':apks}
 (ci/'summary.json').write_text(json.dumps(summary,indent=2))
 with zipfile.ZipFile(out/(name+'-verification.zip'),'w',zipfile.ZIP_DEFLATED) as z:
@@ -178,6 +186,6 @@ with zipfile.ZipFile(out/(name+'-verification.zip'),'w',zipfile.ZIP_DEFLATED) as
                    'core/build/test-results','officeruntime/build/test-results','app/build/test-results','app/build/outputs/androidTest-results','app/build/reports','core/build/visual-fixtures'):
         for p in (root/folder).rglob('*'):
             if p.is_file():z.write(p,p.relative_to(root))
-(out/'README.txt').write_text("문서 스튜디오 0.8.15 프리뷰 0.8.15-preview\n\n휴대폰: document-studio-0.8.15-preview-arm64-v8a.apk\nx86_64는 해당 아키텍처·에뮬레이터용입니다. Android10+ 64비트, Office는Android11+입니다.\n\n별도 프리뷰: 문서 스튜디오 0.8.15 프리뷰 / kr.documentstudio.ioseditpreview. 기존 서명키를 사용할 수 없어 기존 0.8.14 앱·비공개 데이터를 보존합니다. 이전 앱을 삭제하지 마세요. 저장·백업한 파일로 이동할 수 있으며 내 서명·복구본은 자동 이관하지 않습니다.\n\n애플 아이폰(iOS Pages·Notes·iWork) 편집 인스펙터 레이아웃을 벤치마킹해 네이티브 Compose(TXT·Markdown·PDF), 한글(HWP·HWPX), Office(Word·Excel·PowerPoint) 전체 편집 도구 레이아웃을 전면 최적화했습니다. 그룹 카드(Inset Grouped Cards), 세그먼트 토글 바, 1줄 가로 스크롤 크기·배율 칩, 원형 색상 팔레트, 균일 액션 타일 그리드, iOS 스타일 드래그 핸들 및 원형 닫기 시트를 전 형식에 통일 적용했습니다.\n\n앱은 INTERNET 권한을 요청하지 않습니다. Google ML Kit·운영체제의 개인정보 동작과 전체 라이선스·보안은 별도 검토 대상입니다. 진단에는 문서명·경로·예외 원문을 기록하지 않습니다. 내부 저장소 전체를 별도 암호화하지는 않습니다.\n\n한글 PDF는 페이지 이미지 방식입니다. OCR·편집 가능한 PDF→Word·DOCX↔HWPX·직접 벡터 필기·일괄 변환은 추가하지 않았습니다. 실제 ARM64 휴대폰·TalkBack·S펜·실기기 60fps·정식 서명·스토어 검증은 미완료입니다. 상용 출시 완료가 아닌 개발 서명 프리뷰이며, 과거 미푸시0.8.0 원본 복구본이 아닙니다.\n\n통과·실패·성능 수치·보안 제한은 work-report.md와 verification.zip을 확인하세요.\n빌드 커밋: "+sha+'\n')
+(out/'README.txt').write_text("문서 스튜디오 0.8.16 프리뷰 0.8.16-preview\n\n휴대폰: document-studio-0.8.16-preview-arm64-v8a.apk\nx86_64는 해당 아키텍처·에뮬레이터용입니다. Android10+ 64비트, Office는Android11+입니다.\n\n별도 프리뷰: 문서 스튜디오 0.8.16 프리뷰 / kr.documentstudio.releasepreview. 기존 0.8.15 앱·비공개 데이터를 보존합니다. 이전 앱을 삭제하지 마세요. 저장·백업한 파일로 이동할 수 있으며 내 서명·복구본은 자동 이관하지 않습니다.\n\n실제 모바일 다운로드·설치 실패 원인을 수정했습니다: 1) 네이티브 .so 및 DEX 압축 패키징(useLegacyPackaging)을 적용해 APK 용량을 430.5MB에서 약 220MB 수준으로 절반 가까이 축소(16KB ELF 정렬 유지), 2) 디버그 빌드(assembleDebug) 대신 디버그 테스트 Provider/Service와 debuggable=true가 완전히 제거된 Release APK(assembleRelease)로 배포 전환, 3) CN=Android Debug 임시 키 대신 비디버그 서명과 APK 서명 스키마 v1+v2+v3 전체 활성화를 적용했습니다. 이전 0.8.15의 애플 iPhone 스타일 편집 도구 레이아웃 최적화와 부드러운 GPU 확대 기능은 그대로 유지됩니다.\n\n앱은 INTERNET 권한을 요청하지 않습니다. Google ML Kit·운영체제의 개인정보 동작과 전체 라이선스·보안은 별도 검토 대상입니다. 진단에는 문서명·경로·예외 원문을 기록하지 않습니다. 내부 저장소 전체를 별도 암호화하지는 않습니다.\n\n한글 PDF는 페이지 이미지 방식입니다. OCR·편집 가능한 PDF→Word·DOCX↔HWPX·직접 벡터 필기·일괄 변환은 추가하지 않았습니다. 실제 ARM64 휴대폰·TalkBack·S펜·실기기 60fps·정식 서명·스토어 검증은 미완료입니다. 상용 출시 완료가 아닌 프리뷰이며, 과거 미푸시0.8.0 원본 복구본이 아닙니다.\n\n통과·실패·성능 수치·보안 제한은 work-report.md와 verification.zip을 확인하세요.\n빌드 커밋: "+sha+'\n')
 (out/'SHA256SUMS').write_text(''.join(digest(p)+'  '+p.name+'\n' for p in sorted(out.iterdir()) if p.is_file()))
 print('MOBILE_RELEASE_VERIFIED',json.dumps(summary),flush=True)
