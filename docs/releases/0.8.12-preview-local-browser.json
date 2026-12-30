@@ -1,0 +1,198 @@
+{
+  "environment": "Local Chromium 141, mobile viewport412x915; not physical Android",
+  "engineCommit": "1a76570e833917d15817415a53c09ad61ab3203f",
+  "applicationCodeUnderTest": "19d9186756a21a52bb3878884023c288edcaad89",
+  "javascriptTests": {
+    "tests": 28,
+    "pass": 28,
+    "fail": 0
+  },
+  "hwpx20": {
+    "pages": 20,
+    "uniqueRenderedPages": 20,
+    "uniqueVisibleCanvasPages": 20,
+    "reopenedLastPage": true,
+    "continuousScroll": true,
+    "directLastPage": true,
+    "actualChromiumTouchPinch": true,
+    "actualChromiumSingleTouchScroll": true,
+    "inertialScrollAfterRelease": true,
+    "pageJumpCancelsFling": true,
+    "readingDoubleTapZoom": true,
+    "panAfterZoom": true,
+    "modeSwitchPagePreserved": true,
+    "phoneLandscapeViewport": true,
+    "fitPage": true,
+    "retry": true,
+    "documentWrites": 0,
+    "originalUnchanged": true,
+    "firstReadyMs": 1513,
+    "zoomBefore": 0.46869094116164794,
+    "zoomAfter": 0.9373818823232959,
+    "finalView": {
+      "zoom": 0.4888496913191382,
+      "scrollTop": 10279,
+      "scrollLeft": 23,
+      "viewportWidth": 412,
+      "viewportHeight": 822,
+      "page": 19,
+      "pageOffset": 294.6881443298926,
+      "pageX": 216.8355670103093
+    },
+    "rendered": [
+      {
+        "page": 1,
+        "hash": "63085f6da06cf0e70d7fadd8eea7747bfde6415b7af7982cf6cf9b28a922bc48",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 2,
+        "hash": "c6d9e6eda3dbb098adcc78e53e3671139b70392055813f44bf627eb2c275b712",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 3,
+        "hash": "e27c53b7b3ec1ccfef005ba27a40c6c31af2a04dbfc6bbcb32d5fd8e62f16a39",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 4,
+        "hash": "c624e9dda5bb14439f20ee28bfada232eefd990dcc08ab989a6ca45d3696824e",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 5,
+        "hash": "c189c7c76355f4c54781a2c73248aeb08a6cfd1ffe78184a6fd0c730d2118b78",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 6,
+        "hash": "75fa37819a41830869befb7fc995ee22eae860bc0876a7a1e534c0448e1b0f8d",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 7,
+        "hash": "018ceaca91ed722b0a6f0ca7dd7bb74c204ed367c264c6fb940dbe5cd64abb3a",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 8,
+        "hash": "a1768ed36b7ea309f0b50fd3c029f3fe45ed452369aaf61848a40aa6f881add6",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 9,
+        "hash": "adf958c7be390105f36ec73de2777f0faa032d606f7cb53307f49d54ac64f8a6",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 10,
+        "hash": "01df0f429c8b40c996f20baf30791a4075cf63bf924941817644ef87a29f7a29",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 11,
+        "hash": "6b895b7a83b4a3e7589bc95fb430a654332b7ec5f80092b1eb219225883f98ed",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 12,
+        "hash": "73a4956eb5d8205a6d9c771148325de2f949dad3598053a34cbe8ada2dd802d7",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 13,
+        "hash": "09f699d3929209ceb46102f167e34e0731489b469393d3996dcd487dfcd6144f",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 14,
+        "hash": "dcde33278202c6ef328eb762b6e0d8032064aee08819aef40134f5ff964b8e5e",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 15,
+        "hash": "0ebeef9db3831b55a14fd581f590334224b8127be3f37aa5a7f61566ceb5b371",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 16,
+        "hash": "fde1079984d8a8972f0025e175b44084657bfacd2309f5367be35043a53e388e",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 17,
+        "hash": "7fd8bff179df12416d964503d4fc25958eb94935fba3f87a700f57694456b8dd",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 18,
+        "hash": "21c35ee880bc1163caf39c31c6867cae439912dd0c51afe6e148d758b8b0ee93",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 19,
+        "hash": "a1633c709edfd8347ef6bb2c449ddd806888cbb56b655df30f922d424d5005b6",
+        "width": 595.2750000000001,
+        "height": 841.875
+      },
+      {
+        "page": 20,
+        "hash": "4844701bf33bffb20669c8f929fb97891839bc53e796bd6be428db0f329bb94f",
+        "width": 595.2750000000001,
+        "height": 841.875
+      }
+    ],
+    "visibleHashes": [
+      "3e4fb6d7d3eb6dfd98898ce915cea84c9ab870f550128525e8cd1bb060cf967e",
+      "31dfe036a187a7d0c0e739a0267226ad864c42e7a54d78f0fcad67308fbd00be",
+      "bae527bc36880f8df2b512e4ec4d76afaf1e6afc1ece827bfc041b996b3604d5",
+      "37186204cb9d887c13afa0d6aaebfeaebf7c9cc6cf54d78bf6d2ad74ee9ebcb7",
+      "5a7dffa3a6e992b3ba4c2a1329bc61808aa899a21b5186b583bce4ea4dd7cffe",
+      "800a3a94a5034071277ef47ce4c7e877cf4cb2da05612e0287bad77c3bb70784",
+      "a800ae10520ec78be746b484c9b8755ca3ed2abbc59ae6338f04409c66e28545",
+      "c03d0cd299d3538e9887e806c403a895742473ae84de66405743769353feec23",
+      "cf3a8dbcfef9b485419fcfad57220a18ee47a8e4a4dc9c77491ee4c30ad721e7",
+      "873eb2f6cf376a61dd18e7747a03d7a30827aa8d95d78d087736a53d17e710a2",
+      "afe48165e8cde6d3ef6363ec1ba12ae6bdedef2b986c2421846a469f1d307961",
+      "2c916d98d1c86d06225c38739e91d9505a9667c83c48ce48fb214037383bc14e",
+      "e1d343cf8da7f04580dea8557dc8312f6a0e979a014de5272d16aa7307522366",
+      "42caae704fc5c0c2044fefafdff1b471d2cef4b7aba03c8a8380cbd6168d3d26",
+      "8ff7f7f1214f8ac76f2e944a7145284316f02ee626701208e6a9379a4bd08a2c",
+      "f9f47e0d6ce0d229c814ba8cadb3aa242ea0640a12081d25b628a970b4f7eed2",
+      "6675797422be4bb26022aeacef82f76cd40c46f99cd9291c5752e0313923c3e7",
+      "10268cfacc94843be4d37c70d03311198eb770d89f18f187c1d98852345f26ec",
+      "adeb3a01591b428e80100d187cf175bda2ea6f2cd5b36f48b8ee63a79b3df854",
+      "3bad73c8b99a0d9e2e1c217db2b63f398ab4212e36702fdcb222720409067317"
+    ],
+    "limitations": [
+      "Chromium mobile viewport; not physical Android or Android screen rotation"
+    ]
+  },
+  "naturalFlow": {
+    "pages": 17,
+    "lastPageReached": true,
+    "distinctFirstLast": true,
+    "documentWrites": 0,
+    "errors": [],
+    "external": []
+  }
+}

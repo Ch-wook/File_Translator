@@ -1,0 +1,135 @@
+{
+  "verifiedBuildCommit": "0fd742bbef6099be117f85d4844cdf1fad93e4af",
+  "tagCommit": "eb6b9c5c0fb0cf8f5c79d89793650bcbe4fff1f8",
+  "assets": [
+    {
+      "name": "README.txt",
+      "bytes": 2551,
+      "sha256": "e7bbcbd08729c88a53107ee7cb64df3c9deae0e4e0af5000d112f11949942215",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 968,
+      "sha256": "74e04669ffccf0c673d759e1170b023497d349fea990e212f76f99e1d562af00",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-apk-metadata.json",
+      "bytes": 1310,
+      "sha256": "f0157a33e2a81b1fffd4a4d83b0d0e4231533049623aa7d9fed194f986d151cb",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-arm64-v8a.apk",
+      "bytes": 213218152,
+      "sha256": "40e538e11c5c0a13d38b694f49064260d08fe9d9170a44865a7e1c6ca7e97f01",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-changes.patch",
+      "bytes": 783689,
+      "sha256": "7e6422679103afa012430d1bd97c2d33b85a43fdf459de988976f580dc199d23",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-history.bundle",
+      "bytes": 9723736,
+      "sha256": "4c14a5f06cf41193e11be8a1788d837b2a72b23b6a79f109b44d92ced5cfd4b0",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-source.zip",
+      "bytes": 8941310,
+      "sha256": "422a69bbbc23af510610614edfdf37c6421f2a27693772943f702043d6db70e0",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-verification.zip",
+      "bytes": 5963660,
+      "sha256": "6fe849543e0e45196248e50879668e57ae35faec48530c67feed49712d9047c9",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-work-report.md",
+      "bytes": 8422,
+      "sha256": "fbdb17f1e29be1aeff78c5c95187b7e3a01e46b579ea453e9a80f49897cabec5",
+      "publicDownloadVerified": true
+    },
+    {
+      "name": "document-studio-0.8.17-preview-x86_64.apk",
+      "bytes": 220926341,
+      "sha256": "e43e51e79dca40551a28c61164a3b7b78ae946eff70da6748b279cd8bf50890a",
+      "publicDownloadVerified": true
+    }
+  ],
+  "previousReleasePreserved": true,
+  "previousRelease": {
+    "releaseId": 502455092,
+    "tagCommit": "9a6c55b2127cc16e8544bad81f73ef0b1648def6",
+    "assets": [
+      {
+        "id": 965356758,
+        "name": "README.txt",
+        "size": 2299,
+        "digest": "sha256:f41d6dd878767dd2cdf7ac12edd1d0e198a5dd93ee837a2a791d8cdd44477d26"
+      },
+      {
+        "id": 965356753,
+        "name": "SHA256SUMS",
+        "size": 968,
+        "digest": "sha256:206ff2cb8090acb84b7934bcf9b3e2e050510d75972a3a30bd15d40679ecf841"
+      },
+      {
+        "id": 965356755,
+        "name": "document-studio-0.8.16-preview-apk-metadata.json",
+        "size": 1312,
+        "digest": "sha256:287da904d10781802ccf5442385d7a38b73fb6b93eb46eb5d20f4a6b41299f4e"
+      },
+      {
+        "id": 965356760,
+        "name": "document-studio-0.8.16-preview-arm64-v8a.apk",
+        "size": 213189419,
+        "digest": "sha256:bfda63100feb32cbb104a679a57a3c0ae6590b69eb795b58749fc7c121be69df"
+      },
+      {
+        "id": 965356752,
+        "name": "document-studio-0.8.16-preview-changes.patch",
+        "size": 624875,
+        "digest": "sha256:24b13a6b53000e15e55a9800265e0a7b4af222155b3868c12795ee52b06c99d0"
+      },
+      {
+        "id": 965356817,
+        "name": "document-studio-0.8.16-preview-history.bundle",
+        "size": 9681409,
+        "digest": "sha256:a456c609291340d62b19701ca3edafbd840e4083303c8333e1b77d3aa2e93a76"
+      },
+      {
+        "id": 965356816,
+        "name": "document-studio-0.8.16-preview-source.zip",
+        "size": 8927363,
+        "digest": "sha256:c38d030f6750143cd71fb5200d78001ba00b63a5030da80afd990e2ec97670e2"
+      },
+      {
+        "id": 965356818,
+        "name": "document-studio-0.8.16-preview-verification.zip",
+        "size": 5806797,
+        "digest": "sha256:02e999a91b3804791ac8f3aa680e9bcf63ed8ea84a3eb1e852b5b5ffca8cb3d2"
+      },
+      {
+        "id": 965356843,
+        "name": "document-studio-0.8.16-preview-work-report.md",
+        "size": 5732,
+        "digest": "sha256:c7cc0c4f55973841809e8e95471075ef5fe042d299fd716dd57b081447c2c8f3"
+      },
+      {
+        "id": 965356919,
+        "name": "document-studio-0.8.16-preview-x86_64.apk",
+        "size": 220897601,
+        "digest": "sha256:b7710a742ce8d693a8695707cfc7dce74db5c6cbc273d393d8b24716a422b143"
+      }
+    ]
+  },
+  "apkRebuilt": false,
+  "apkResigned": false
+}

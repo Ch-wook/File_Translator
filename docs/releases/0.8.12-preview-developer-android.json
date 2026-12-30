@@ -1,0 +1,43 @@
+{
+  "source": "b34d1ae60e6ad9d15b9dc54f543195997fc91858",
+  "run": 50248904399,
+  "tests": 3,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "environment": "Android35 x86_64 Pixel7, SwiftShader, RAM3072MiB; not a physical phone",
+  "evidence": {
+    "artifacts/native-android/native-reading-ux/text-kinetic-observation.json": {
+      "atActualFingerUp": 1058,
+      "positionsAfterUp": [
+        1066,
+        1200,
+        1587
+      ],
+      "height": 2074,
+      "layoutHeight": 488000
+    },
+    "artifacts/native-android/native-reading-ux/developer-env.json": {
+      "readonlyFirst": true,
+      "preservedCrLfAndKorean": true,
+      "sourceUnchanged": true,
+      "savedAndReopened": true,
+      "originalFilenamePreserved": true,
+      "createDocumentContractPreservesExtension": true
+    },
+    "artifacts/native-android/native-reading-ux/markdown-reopen-position.json": {
+      "realBodyLoaded": true,
+      "restoredAfterParse": true,
+      "sourceUnchanged": true
+    },
+    "artifacts/native-android/native-reading-ux/text-kinetic-scroll.json": {
+      "actualAndroidTouch": true,
+      "afterReleaseMotion": true,
+      "sourceUnchanged": true
+    }
+  },
+  "limitations": [
+    "ACTION_CREATE_DOCUMENT contract intercepted by Instrumentation.ActivityMonitor; real FileProvider destination saved and reopened, not certification of external DocumentsUI/cloud providers.",
+    "The kinetic test captures actual ACTION_UP, then checks forward motion. Not a frame-rate benchmark."
+  ]
+}
