@@ -48,6 +48,8 @@
     #studio-office-pages[hidden],html[data-studio-fullscreen=true] #studio-office-pages{display:none!important}
     #studio-office-pages button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:transparent;color:inherit;font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:4px 10px;white-space:nowrap}
     #studio-office-pages button:nth-child(2){overflow:hidden;text-overflow:ellipsis;max-width:65vw;font-variant-numeric:tabular-nums;font-weight:600}
+    #studio-office-pages button:nth-child(3){border-radius:16px;background:rgba(0,122,255,.12);color:var(--studio-accent,#007aff);font-weight:600;min-height:32px;padding:4px 10px;font-variant-numeric:tabular-nums}
+    #studio-office-zoom-pill{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:12000;padding:6px 14px;border-radius:20px;background:rgba(28,28,30,.88);backdrop-filter:blur(14px);color:#fff;font:600 12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity 140ms ease;display:none;box-shadow:0 4px 14px rgba(0,0,0,.24)}
     #studio-office-mode-label,#studio-office-hint{display:none!important}
     #studio-office-sheet{max-height:min(38dvh,300px)}
     html[data-studio-office-host] #toolbar-search{z-index:40}
@@ -55,6 +57,7 @@
     @media(prefers-color-scheme:dark){
       #studio-office-tools{--studio-accent:#0a84ff;--studio-line:#38383a;--studio-ink:#f2f2f7;--studio-muted:#98989d;--studio-paper:#2c2c2e;--studio-sheet-bg:#1c1c1e;--studio-track:#3a3a3c;--studio-pill:#5a5a5e}
       #studio-office-header,#studio-office-pages{background:rgba(28,28,30,.95);color:#f2f2f7}
+      #studio-office-pages button:nth-child(3){background:rgba(10,132,255,.22);color:#64b5ff}
       #studio-office-edit{color:#64b5ff!important}
       #studio-office-actions .studio-office-action{background:#1c1c1e;color:#f2f2f7}
       #studio-office-actions .studio-office-action[aria-pressed=true]{background:rgba(10,132,255,.24);color:#64b5ff}
@@ -800,7 +803,17 @@
     map().on('commandstatechanged',event=>{if(event.commandName==='.uno:ModifiedStatus'&&String(event.state)==='true'&&policy.wasAuthorized)policy.changed=true;update();});
     app.events.on('contextchange',event=>{contextName=String(event.detail?.context||event.context||'');update();});
     app.events.on('updatepermission',()=>{update();refreshLayout();if(modeTransition)restore(transitionViewport,undefined,transitionGeneration);});
-    map().on('moveend zoomend updateparts pagenumberchanged updatestatepagenumber',()=>{rememberViewport();update();});
+    const zoomPill=document.createElement('div');zoomPill.id='studio-office-zoom-pill';document.body.append(zoomPill);
+    let zoomPillTimer=0,zoomPillHide=0,lastZoomPct=-1;
+    const showOfficeZoomPill=()=>{
+      if(!initialViewportRestored)return;
+      const pct=navigationState()?.zoomPercent;if(pct===null||pct===undefined||pct===lastZoomPct)return;
+      lastZoomPct=pct;zoomPill.textContent=pct+'%';
+      clearTimeout(zoomPillTimer);clearTimeout(zoomPillHide);
+      zoomPill.style.display='block';zoomPill.style.opacity='1';
+      zoomPillTimer=setTimeout(()=>{zoomPill.style.opacity='0';zoomPillHide=setTimeout(()=>{zoomPill.style.display='none';},160);},800);
+    };
+    map().on('moveend zoomend updateparts pagenumberchanged updatestatepagenumber',event=>{rememberViewport();update();if(event?.type==='zoomend')showOfficeZoomPill();});
     for(const name of ['pointerup','input','keyup','compositionend'])document.addEventListener(name,()=>{if(editable())update();},{passive:true});
     try{const saved=JSON.parse(bridge()?.getStudioViewState?.()||'{}');restore(saved,()=>{if(validViewport(saved))holdViewport(snapshot());initialViewportRestored=true;if(family==='presentation'){if(!validViewport(saved))fitPresentation();else slideFitZoom=presentationFitTarget();}update();persistViewport();if(bridge()?.isStudioConversionOnly?.())setTimeout(()=>window.postMobileMessage('DOCUMENT_STUDIO_CONVERT_PDF'),300);});}catch(ignore){initialViewportRestored=true;}
     render();policy.ready=true;return true;

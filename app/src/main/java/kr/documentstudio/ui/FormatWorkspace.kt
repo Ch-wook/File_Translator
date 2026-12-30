@@ -89,7 +89,7 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
       val sheetLimit=(maxHeight*.4f).coerceAtMost(280.dp)
       Column(Modifier.fillMaxSize()) {
         val opaqueNativeText=!(editing && ink) && s.format!=Format.PDF && !(preview && s.format==Format.MD)
-        Box(if(opaqueNativeText) Modifier.weight(1f).fillMaxWidth() else Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE8ECF3))) {
+        Box(if(opaqueNativeText) Modifier.weight(1f).fillMaxWidth() else Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
             when {
                 editing && ink->DrawingPage(s,null,page,settings,vm,busy)
                 s.format==Format.PDF && !editing && continuous && (s.pdf?.pages ?: 0)>1->PdfContinuousReader(s,page,navigationRequest,busy,onVisiblePage=updatePage,onEditPage=null,initialZoom=readingZoom,onZoomChanged={readingZoom=it;pdfController.zoom=it},initialOffset=readingOffset,initialAnchorPage=readingAnchorPage,onPositionChanged={index,offset->readingAnchorPage=index;readingOffset=offset},controller=pdfController)
@@ -98,16 +98,24 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
                 else->NativeTextEditor(s.edits.text,displaySize,busy,wrap,vm::focus,vm::text,s.format==Format.MD,readOnly=!editing,controller=textController,showToolbar=false,fontFamily=displayFont,showLineNumbers=lineNumbers,viewportKey=s.id,dark=dark)
             }
         }
-        if(s.format==Format.PDF && !editing) Surface(tonalElevation=1.dp) {
+        if(s.format==Format.PDF && !editing) Surface(color=MaterialTheme.colorScheme.surface,tonalElevation=0.dp) {
             Column {
-                HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))
-                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically) {
-                    IconButton({navigate(page-1)},enabled=!busy && page>0){Icon(Icons.AutoMirrored.Filled.NavigateBefore,"이전 페이지")}
-                    TextButton({panel="보기 설정"},enabled=!busy,modifier=Modifier.weight(1f)){Text("${page+1} / ${s.pdf!!.pages}")}
-                    IconButton({pdfController.setZoom(pdfController.zoom-.25f)},enabled=!busy && readingZoom>.5f){Icon(Icons.Default.Remove,"빠른 축소")}
-                    TextButton({panel="보기 설정"},enabled=!busy,contentPadding=PaddingValues(horizontal=6.dp)){Text("${(readingZoom*100).roundToInt()}%")}
-                    IconButton({pdfController.setZoom(pdfController.zoom+.25f)},enabled=!busy && readingZoom<4f){Icon(Icons.Default.Add,"빠른 확대")}
-                    IconButton({navigate(page+1)},enabled=!busy && page<s.pdf!!.pages-1){Icon(Icons.AutoMirrored.Filled.NavigateNext,"다음 페이지")}
+                IosHairline()
+                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    IconButton({navigate(page-1)},enabled=!busy && page>0){Icon(Icons.AutoMirrored.Filled.NavigateBefore,"이전 페이지",tint=if(!busy && page>0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.35f))}
+                    TextButton({panel="보기 설정"},enabled=!busy,modifier=Modifier.weight(1f)){
+                        Text("${page+1} / ${s.pdf!!.pages}",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurface)
+                    }
+                    Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
+                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.height(34.dp).padding(horizontal=2.dp)) {
+                            IconButton({pdfController.setZoom(pdfController.zoom-.25f)},enabled=!busy && readingZoom>.5f,modifier=Modifier.size(34.dp)){Icon(Icons.Default.Remove,"빠른 축소",Modifier.size(16.dp))}
+                            TextButton({panel="보기 설정"},enabled=!busy,contentPadding=PaddingValues(horizontal=6.dp),modifier=Modifier.height(34.dp)){
+                                Text("${(readingZoom*100).roundToInt()}%",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+                            }
+                            IconButton({pdfController.setZoom(pdfController.zoom+.25f)},enabled=!busy && readingZoom<4f,modifier=Modifier.size(34.dp)){Icon(Icons.Default.Add,"빠른 확대",Modifier.size(16.dp))}
+                        }
+                    }
+                    IconButton({navigate(page+1)},enabled=!busy && page<s.pdf!!.pages-1){Icon(Icons.AutoMirrored.Filled.NavigateNext,"다음 페이지",tint=if(!busy && page<s.pdf!!.pages-1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.35f))}
                 }
             }
         }
@@ -326,9 +334,22 @@ fun FormatWorkspace(s: Session,settings: Settings,vm: DocumentActions,busy: Bool
 private fun EncodingDialog(s: Session,vm: DocumentActions,close: ()->Unit) {
     var charset by remember {mutableStateOf(s.textContent!!.charset)}
     var bom by remember {mutableStateOf(s.textContent!!.bom)}
-    AlertDialog(onDismissRequest=close,title={Text("저장 인코딩")},text={Column {
-        listOf("UTF-8","UTF-16LE","UTF-16BE","MS949").forEach {cs->Row(verticalAlignment=Alignment.CenterVertically) {RadioButton(charset==cs,{charset=cs});Text(cs)}}
-        Row(verticalAlignment=Alignment.CenterVertically) {Checkbox(bom,{bom=it},enabled=charset!="MS949");Text("BOM 포함")}
-        Text("변환할 수 없는 문자는 저장 전에 알려드립니다.")
-    }},confirmButton={TextButton({vm.reencode(charset,bom && charset!="MS949");close()}) {Text("적용")}},dismissButton={TextButton(close) {Text("취소")}})
+    IosModalDialog(
+        title="저장 인코딩",
+        onDismiss=close,
+        dismissText="취소",
+        confirmText="적용",
+        onConfirm={vm.reencode(charset,bom && charset!="MS949");close()}
+    ) {
+        IosGroupedCard {
+            Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                IosSegmentedBar(
+                    items=listOf("UTF-8","UTF-16LE","UTF-16BE","MS949").map {cs->cs to {charset=cs}},
+                    selected=charset
+                )
+                IosToggleRow("BOM 포함",bom && charset!="MS949",{if(charset!="MS949") bom=it})
+                Text("변환할 수 없는 문자는 저장 전에 알려드립니다.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }

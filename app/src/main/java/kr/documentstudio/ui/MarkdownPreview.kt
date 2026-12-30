@@ -49,7 +49,22 @@ fun MarkdownPreview(text: String,busy: Boolean=false,onChange: (String)->Unit={}
             "@font-face{font-family:'"+name+"';src:url('https://markdown.documentstudio.local/fonts/"+file+"') format('truetype');font-display:swap}"
         }
         """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src https://markdown.documentstudio.local"><style>${fonts}
-        body{font-family:'${family}';font-size:16px;line-height:1.7;padding:12px;color:${if(dark)"#e7eaf0" else "#24382f"};background:${if(dark)"#1b1e24" else "#fff"};overflow-wrap:anywhere}code{font-family:monospace}pre{line-height:1.5;background:${if(dark)"#303640" else "#f2f2ed"};padding:12px;overflow:auto}blockquote{border-left:3px solid #315d54;padding-left:12px}table{border-collapse:collapse;display:block;max-width:100%;overflow-x:auto}td,th{padding:8px;border:1px solid #ccc}a{color:${if(dark)"#a8c9ff" else "#2858a5"}}img{display:none}</style></head><body>${rendered}</body></html>"""
+        html{background:${if(dark)"#141518" else "#ffffff"}}
+        body{font-family:'${family}',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:16px;line-height:1.72;padding:18px 20px 44px;margin:0 auto;max-width:740px;color:${if(dark)"#f2f2f7" else "#1c1c1e"};background:${if(dark)"#141518" else "#ffffff"};overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+        h1,h2,h3,h4{letter-spacing:-0.02em;line-height:1.3;margin-top:1.35em;margin-bottom:.5em;font-weight:700}
+        h1{font-size:1.65em;padding-bottom:.3em;border-bottom:1px solid ${if(dark)"#2c2c2e" else "#e5e5ea"}}
+        h2{font-size:1.35em}h3{font-size:1.15em}
+        p{margin:.75em 0}
+        code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.9em;background:${if(dark)"#242529" else "#f2f2f7"};padding:2px 6px;border-radius:6px}
+        pre{line-height:1.55;background:${if(dark)"#1c1c1e" else "#f5f5f7"};border:1px solid ${if(dark)"#2c2c2e" else "#e5e5ea"};border-radius:12px;padding:14px 16px;overflow:auto}
+        pre code{background:transparent;padding:0;border-radius:0}
+        blockquote{margin:1em 0;border-left:3.5px solid ${if(dark)"#0a84ff" else "#007aff"};background:${if(dark)"rgba(10,132,255,.08)" else "rgba(0,122,255,.05)"};padding:10px 14px;border-radius:0 10px 10px 0;color:${if(dark)"#d1d1d6" else "#3a3a3c"}}
+        hr{border:0;border-top:1px solid ${if(dark)"#2c2c2e" else "#e5e5ea"};margin:1.5em 0}
+        table{border-collapse:collapse;display:block;max-width:100%;overflow-x:auto;margin:1em 0}
+        th{background:${if(dark)"#1c1c1e" else "#f2f2f7"};font-weight:600;text-align:left}
+        td,th{padding:9px 12px;border:1px solid ${if(dark)"#38383a" else "#d8d8de"}}
+        a{color:${if(dark)"#0a84ff" else "#007aff"};text-decoration:none}
+        img{display:none}</style></head><body>${rendered}</body></html>"""
     }
     key(viewportKey) {
       AndroidView(factory={context -> WebView(context).apply {
