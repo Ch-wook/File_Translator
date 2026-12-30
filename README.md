@@ -1,3 +1,20 @@
+# 문서 스튜디오 0.8.17-preview
+
+기존 7개 형식 문서 편집·개발 파일 열기·서명·로컬 변환·안전 저장/복구 엔진과 압축 Release APK(213.22MB·비디버그 v1+v2+v3 서명) 패키징을 유지하면서, **앱 전반을 Apple iPhone(파일·Pages·메모·미리보기) 수준의 완성도로 전면 개편하고 PDF·한글·오피스 확대·축소 끊김 및 1프레임 스냅 원인을 근본 해결**한 프리뷰입니다.
+
+[휴대폰용 ARM64 APK (213.22MB)](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.17-preview/document-studio-0.8.17-preview-arm64-v8a.apk) · [전체 소스 ZIP](https://github.com/Ch-wook/File_Translator/releases/download/v0.8.17-preview/document-studio-0.8.17-preview-source.zip) · [완성도·확대/축소 개선 보고서](docs/APPLE_CRAFT_POLISH_RESULTS.md) · [Release·검증 ZIP·해시·패치·Git 이력](https://github.com/Ch-wook/File_Translator/releases/tag/v0.8.17-preview)
+
+PDF 연속/단일 뷰어의 핀치 도중 120Hz 전체 재구성, 중복 스케일 감지 충돌, 커밋 프레임 1프레임 스냅-점프를 제거하고 한글 핀치 초점 수학 및 Office 배율 배지를 정비했습니다. 또한 적응형 블루 문서 런처 아이콘(Adaptive + Monochrome), Apple iWork 스타일 포맷 스쿼클, Apple 파일 앱 스타일 홈 화면(상단 필 검색바·경계선 없는 타일·통합 Inset Grouped 최근 목록), iPhone 설정 스타일 설정/검색/복구/폴더 탐색/암호화 백업/OCR/파일 변환/Markdown 미리보기까지 앱 전체 UI를 일관된 iOS 스타일로 마감했습니다.
+
+Android 35 x86_64 에뮬레이터 **73건**, 단위 **182건**(core 133·Office 2·app 47), JavaScript **29건**, 실제 Release APK 설치·`MainActivity` 실행·`debuggable=false` 확인·재설치·기존 `0.8.16-preview` 공존 검사 통과(실패·오류·건너뜀 0). [세부 측정값·개선 내역·남은 제한](docs/APPLE_CRAFT_POLISH_RESULTS.md)을 함께 확인하세요.
+
+휴대폰용 ARM64 APK는 **문서 스튜디오 0.8.17 프리뷰**(`kr.documentstudio.polishpreview`, versionCode 27, `213,218,152 bytes`, `debuggable=false`, `v1+v2+v3`)로 기존 0.8.16 앱과 별도 설치됩니다. 앱 내장 브라우저 대신 Chrome·삼성 인터넷 브라우저에서 직접 다운로드하는 것을 권장합니다. Android 10+ 64비트, Office 기능은 Android 11+입니다.
+
+[공개 다운로드·크기·SHA-256·기존 0.8.16 보존 확인서](docs/releases/0.8.17-preview-download-verification.json) — 10개 자산 확인 완료.
+
+<details>
+<summary>0.8.16 및 이전 구현·배포 기록</summary>
+
 # 문서 스튜디오 0.8.16-preview
 
 기존 7개 형식 문서 편집·애플 iPhone 스타일 편집 도구 레이아웃·부드러운 GPU 확대·개발 파일 열기·서명·로컬 변환·안전 저장/복구 엔진을 유지하면서 **모바일 APK 다운로드·설치 오류를 해결(압축 Release APK 213.19MB·비디버그 v1+v2+v3 서명·디버그 테스트 컴포넌트 제거)**한 프리뷰입니다.
