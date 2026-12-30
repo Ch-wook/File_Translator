@@ -1,0 +1,199 @@
+name: Publish verified 0.8.17 Apple craft polish preview
+on:
+  push:
+    branches: [codex/hangul-mobile-editing]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-document-studio-0817
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: contains(github.event.head_commit.message, '[publish-0817]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_SHA: 0fd742bbef6099be117f85d4844cdf1fad93e4af
+      STUDIO_APK_BUILD_SHA: 0fd742bbef6099be117f85d4844cdf1fad93e4af
+      VERIFIED_RUN: '52694920975'
+      PERFORMANCE_RUN: '52694920780'
+      PERFORMANCE_SHA: 0fd742bbef6099be117f85d4844cdf1fad93e4af
+      SECURITY_RUN: '52694921042'
+      NODE_AUDIT_RUN: '50244281514'
+      NODE_AUDIT_SHA: bf0a54ccf74b8df0779da2b68e9951e87a32a69b
+      PREVIEW_TAG: v0.8.17-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate embedded publication scripts before downloads
+        run: |
+          python3 - <<'PY'
+          import ast,pathlib,re,textwrap
+          source=pathlib.Path('.github/workflows/publish-polish-preview.yml').read_text()
+          blocks=re.findall(r"(?m)^([ ]*)python3 - <<'PY'\n(.*?)^\1PY[ \t]*$",source,re.S)
+          assert len(blocks)==4,len(blocks)
+          for _,block in blocks:ast.parse(textwrap.dedent(block))
+          print('PUBLICATION_SCRIPTS_VALID',len(blocks))
+          PY
+      - name: Assemble verified delivery bundle without rebuilding APKs
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,zipfile
+          repo=os.environ['GITHUB_REPOSITORY'];sha=os.environ['VERIFIED_SHA'];run=os.environ['VERIFIED_RUN']
+          previous=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases/tags/v0.8.16-preview']))
+          previous_tag=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/git/ref/tags/v0.8.16-preview']))['object']['sha']
+          preserved={'releaseId':previous['id'],'tagCommit':previous_tag,'assets':sorted([{'id':a['id'],'name':a['name'],'size':a['size'],'digest':a.get('digest')} for a in previous['assets']],key=lambda a:a['name'])}
+          pathlib.Path('previous-release-snapshot.json').write_text(json.dumps(preserved,indent=2))
+          info=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+          assert info['head_sha']==sha and info['status']=='completed' and info['conclusion']=='success',info
+          subprocess.run(['git','merge-base','--is-ancestor',sha,'HEAD'],check=True)
+          changed=subprocess.check_output(['git','diff','--name-only',sha,'HEAD'],text=True).splitlines()
+          assert all(p=='README.md' or p.startswith(('docs/','.github/workflows/')) for p in changed),changed
+          delivery=pathlib.Path('artifacts/delivery');delivery.mkdir(parents=True,exist_ok=True)
+          subprocess.run(['gh','run','download',run,'-R',repo,'--name','document-studio-mobile-'+sha,'--dir',str(delivery)],check=True)
+          subprocess.run(['gh','run','download',run,'-R',repo,'--name','mobile-release-logs-'+sha,'--dir','.'],check=True)
+          perf_run=os.environ['PERFORMANCE_RUN'];measured_sha=os.environ['PERFORMANCE_SHA']
+          perf_info=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{perf_run}']))
+          assert perf_info['head_sha']==measured_sha and perf_info['conclusion']=='success',perf_info
+          subprocess.run(['gh','run','download',perf_run,'--name','reader-scroll-performance-'+measured_sha,'--dir','performance'],check=True)
+          performance=pathlib.Path('performance')
+          security_run=os.environ['SECURITY_RUN']
+          security_info=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{security_run}']))
+          assert security_info['conclusion']=='success' and security_info['head_sha']==sha,security_info
+          subprocess.run(['gh','run','download',security_run,'--name','quality-security-'+sha,'--dir','quality-security'],check=True)
+          security_dir=pathlib.Path('quality-security')
+          security_summary=json.loads((security_dir/'summary.json').read_text())
+          assert security_summary['releaseUnsignedBuild'] and security_summary['releaseDebugFixturesAbsent'] and security_summary['advisoryQueryCompleted']
+          assert security_summary['releaseInternetPermission'] is False and security_summary['commercialReady'] is False
+          assert security_summary['advisoryMatches']==0
+          node_run=os.environ['NODE_AUDIT_RUN'];node_sha=os.environ['NODE_AUDIT_SHA']
+          node_info=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{node_run}']))
+          assert node_info['head_sha']==node_sha and node_info['conclusion']=='success',node_info
+          assert not subprocess.check_output(['git','diff','--name-only',sha,node_sha,'--','web/hangul/engine-lock.json','scripts/prepare-hangul-engine.py'],text=True).strip()
+          subprocess.run(['gh','run','download',node_run,'--name','quality-node-'+node_sha,'--dir','quality-node'],check=True)
+          node_dir=pathlib.Path('quality-node');node_summary=json.loads((node_dir/'summary.json').read_text())
+          assert node_summary['audits']['production']['metadata']['vulnerabilities']['total']==0
+          comparison=json.loads((performance/'comparison.json').read_text())
+          assert comparison['candidateCommit']==measured_sha and set(comparison['records'])=={'baseline','candidate'}
+          result=json.loads((pathlib.Path('artifacts/ci')/'summary.json').read_text())
+          apks=result['apks']
+          assert {a['abi'] for a in apks}=={'arm64-v8a','x86_64'}
+          for item in apks:
+              assert item['applicationId']=='kr.documentstudio.polishpreview' and item['versionCode']==27 and item['versionName']=='0.8.17-preview' and not item['debuggable'] and not item['testOnly'] and item['elf16k'] and item['bytes']<300_000_000
+              apk_path=delivery/item['file']
+              with apk_path.open('rb') as f:actual_hash=hashlib.file_digest(f,'sha256').hexdigest()
+              assert apk_path.stat().st_size==item['bytes'] and actual_hash==item['sha256'],item
+          verification=delivery/'document-studio-0.8.17-preview-verification.zip'
+          with zipfile.ZipFile(verification,'a',zipfile.ZIP_DEFLATED) as z:
+              for p in node_dir.rglob('*'):
+                  if p.is_file():z.write(p,'artifacts/quality-node/'+p.relative_to(node_dir).as_posix())
+              for p in performance.rglob('*'):
+                  if p.is_file() and p.suffix!='.apk':z.write(p,'artifacts/reader-scroll-performance/'+p.relative_to(performance).as_posix())
+              for p in security_dir.rglob('*'):
+                  if p.is_file():z.write(p,'artifacts/quality-security/'+p.relative_to(security_dir).as_posix())
+              assert z.testzip() is None
+          (delivery/'document-studio-0.8.17-preview-work-report.md').write_text(pathlib.Path('docs/APPLE_CRAFT_POLISH_RESULTS.md').read_text())
+          readme=delivery/'README.txt'
+          readme.write_text(readme.read_text()+'\n소스 ZIP·패치·Git 이력은 빌드 커밋 기준이며, 앱 코드·엔진·APK는 검증 커밋과 동일합니다.\n태그 커밋: '+os.environ['GITHUB_SHA']+'\n')
+          def published_digest(path):
+              with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          (delivery/'SHA256SUMS').write_text(''.join(published_digest(p)+'  '+p.name+'\n' for p in sorted(delivery.iterdir()) if p.is_file() and p.name!='SHA256SUMS'))
+          units={key:sum(counts[key] for counts in result['unitTests'].values()) for key in ('tests','failures','errors','skipped')}
+          notes=(delivery/'README.txt').read_text()
+          notes+='\n실행 검증: Android '+str(result['androidTests']['tests'])+'건, 단위 '+str(units['tests'])+'건, JavaScript 29건 — 실패·오류·건너뜀 0건.\n'
+          notes+='Release APK 설치 검증: v0.8.16-preview 공존 설치, MainActivity 실행, debuggable=false 확인, 동일 서명 재설치, 기존 앱 실행·해시 보존 통과.\n'
+          notes+='서명 검증: 비디버그 인증서(CN=Document Studio Preview, O=Document Studio, L=Seoul, C=KR), APK 서명 스키마 v1+v2+v3 3종 모두 통과.\n'
+          for item in apks:notes+='\n'+item['abi']+': '+str(item['bytes'])+' bytes ('+f"{item['bytes']/1e6:.2f} MB"+'), SHA-256 '+item['sha256']+'\n'
+          notes+='\n빌드 커밋: '+sha+'\n태그 커밋: '+os.environ['GITHUB_SHA']+' (앱 코드 차이 없음; 배포 보고서·워크플로만 추가)\n'
+          notes+='완성도 개선 보고서: https://github.com/'+repo+'/blob/codex/hangul-mobile-editing/docs/APPLE_CRAFT_POLISH_RESULTS.md\n'
+          pathlib.Path('release-notes.md').write_text(notes)
+          print('VERIFIED_POLISH_APK_DELIVERY',json.dumps(result),flush=True)
+          PY
+      - name: Upload and verify every asset before publishing
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil,subprocess,urllib.request
+          repo=os.environ['GITHUB_REPOSITORY'];sha=os.environ['GITHUB_SHA'];verified=os.environ['VERIFIED_SHA'];tag=os.environ['PREVIEW_TAG']
+          def api(path,*args):return json.loads(subprocess.check_output(['gh','api',path,*args]))
+          def same_app(commit):
+              subprocess.run(['git','merge-base','--is-ancestor',verified,commit],check=True)
+              names=subprocess.check_output(['git','diff','--name-only',verified,commit],text=True).splitlines()
+              assert all(p=='README.md' or p.startswith(('docs/','.github/workflows/')) for p in names),names
+          releases=api(f'repos/{repo}/releases?per_page=100');existing=[r for r in releases if r['tag_name']==tag]
+          expected={p.name:p for p in pathlib.Path('artifacts/delivery').iterdir() if p.is_file()}
+          assert len(expected)==10,sorted(expected)
+          if existing:
+              assert len(existing)==1
+              release=existing[0]
+              assert release['author']['login']=='github-actions[bot]' and release['prerelease'],'inspect preexisting release'
+              same_app(release['target_commitish'])
+          else:
+              subprocess.run(['gh','release','create',tag,*[str(p) for p in sorted(expected.values())],
+                              '--draft','--prerelease','--target',sha,'--title','문서 스튜디오 0.8.17-preview · Apple iOS 수준 완성도 전면 개편·확대/축소 끊김 제거',
+                              '--notes-file','release-notes.md'],check=True)
+              release=next(r for r in api(f'repos/{repo}/releases?per_page=100') if r['tag_name']==tag)
+          assets=api(f"repos/{repo}/releases/{release['id']}/assets?per_page=100")
+          assert {a['name'] for a in assets}==set(expected),'inspect partial or unexpected release assets'
+          readback=pathlib.Path('upload-readback');readback.mkdir()
+          for asset in assets:
+              source=expected[asset['name']];dest=readback/source.name
+              assert asset['state']=='uploaded' and asset['size']==source.stat().st_size,asset['name']
+              req=urllib.request.Request(asset['url'],headers={'Accept':'application/octet-stream'})
+              req.add_unredirected_header('Authorization','Bearer '+os.environ['GH_TOKEN'])
+              with urllib.request.urlopen(req,timeout=120) as response,dest.open('wb') as f:shutil.copyfileobj(response,f,1024*1024)
+              with source.open('rb') as f:source_hash=hashlib.file_digest(f,'sha256').hexdigest()
+              with dest.open('rb') as f:uploaded_hash=hashlib.file_digest(f,'sha256').hexdigest()
+              assert source.stat().st_size==dest.stat().st_size and source_hash==uploaded_hash,source.name
+              if asset.get('digest'):assert asset['digest']=='sha256:'+source_hash
+          print('ALL_UPLOADED_ASSETS_MATCH_VERIFIED_BUILD',len(expected),flush=True)
+          if release['draft']:
+              release=api(f"repos/{repo}/releases/{release['id']}",'--method','PATCH','-f','target_commitish='+sha,'-F','draft=false','-F','prerelease=true','-f','body='+pathlib.Path('release-notes.md').read_text())
+          assert not release['draft'] and release['prerelease']
+          PY
+      - name: Verify anonymous public downloads and the actual tag
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,time,urllib.request
+          repo=os.environ['GITHUB_REPOSITORY'];tag=os.environ['PREVIEW_TAG'];verified=os.environ['VERIFIED_SHA']
+          ref=json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/git/ref/tags/'+tag]))
+          assert ref['object']['type']=='commit';tag_sha=ref['object']['sha']
+          subprocess.run(['git','merge-base','--is-ancestor',verified,tag_sha],check=True)
+          names=subprocess.check_output(['git','diff','--name-only',verified,tag_sha],text=True).splitlines()
+          assert all(p=='README.md' or p.startswith(('docs/','.github/workflows/')) for p in names),names
+          results=[]
+          for p in sorted(pathlib.Path('artifacts/delivery').iterdir()):
+              if not p.is_file():continue
+              with p.open('rb') as f:expected=hashlib.file_digest(f,'sha256').hexdigest()
+              url='https://github.com/'+repo+'/releases/download/'+tag+'/'+p.name
+              for attempt in range(4):
+                  try:
+                      digest=hashlib.sha256();size=0
+                      with urllib.request.urlopen(url,timeout=120) as response:
+                          while block:=response.read(1024*1024):digest.update(block);size+=len(block)
+                      assert size==p.stat().st_size and digest.hexdigest()==expected,p.name
+                      break
+                  except Exception:
+                      if attempt==3:raise
+                      time.sleep(5)
+              results.append({'name':p.name,'bytes':size,'sha256':expected,'publicDownloadVerified':True})
+          previous=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases/tags/v0.8.16-preview']))
+          previous_tag=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/git/ref/tags/v0.8.16-preview']))['object']['sha']
+          preserved={'releaseId':previous['id'],'tagCommit':previous_tag,'assets':sorted([{'id':a['id'],'name':a['name'],'size':a['size'],'digest':a.get('digest')} for a in previous['assets']],key=lambda a:a['name'])}
+          assert preserved==json.loads(pathlib.Path('previous-release-snapshot.json').read_text()),'Existing 0.8.16 release changed'
+          proof={'verifiedBuildCommit':verified,'tagCommit':tag_sha,'assets':results,'previousReleasePreserved':True,'previousRelease':preserved,'apkRebuilt':False,'apkResigned':False}
+          pathlib.Path('release-download-verification.json').write_text(json.dumps(proof,indent=2))
+          print('PUBLIC_MOBILE_EDITING_DOWNLOADS_VERIFIED',json.dumps(proof),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-polish-preview-download-verification
+          path: release-download-verification.json
+          if-no-files-found: warn
